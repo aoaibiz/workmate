@@ -1,0 +1,6 @@
+{
+  "skills": ["python", "html", "seo", "wordpress", "sns", "article", "research", "automation"],
+  "rate_min": 5000,
+  "ng_words": ["adult", "gambling", "stealth", "captcha", "bulk spam"],
+  "deadline_ok": ["3 days", "5 days", "1 week", "2 weeks"]
+}

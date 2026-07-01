@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Runtime / per-account data (never commit member data)
+data/
+out/
+*.jsonl
+_human_logged_in.flag
+.browser-profile/
+
+# Secrets / local config (never commit)
+.env
+.env.*
+*.secret
+secrets.env
+.config/
+
+# OS
+.DS_Store

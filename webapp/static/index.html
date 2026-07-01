@@ -1,0 +1,2968 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>WorkMate — 受注代行アシスタント</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="/static/icon-512.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <meta name="theme-color" content="#0d9488">
+  <style>
+    :root{
+      --bg:#f7f7f4; --card:#ffffff; --ink:#1f2937; --muted:#64748b;
+      --line:#e2e2dc; --line-strong:#d1d5db;
+      --teal:#14b8a6; --teal-d:#0f8e80; --green:#166534; --green-d:#14532d;
+      --amber-bg:#fff7ed; --amber-line:#fed7aa; --amber-ink:#9a3412;
+      --chip-bg:#f1f5f4; --chip-ink:#0f5f57;
+      --bad-bg:#fef2f2; --bad-line:#fecaca; --bad-ink:#b91c1c;
+      --shadow:0 1px 2px rgba(15,23,42,.06), 0 1px 3px rgba(15,23,42,.05);
+      /* per-platform source accents (subtle: thin left border + faint card tint + small chip).
+         main = border/chip-outline ; tint = faint card bg ; chip = chip bg ; ink = chip text */
+      --plat-cw:#ff7a00; --plat-cw-tint:#fff7ef; --plat-cw-chip:#ffe9d4; --plat-cw-ink:#b1560a;
+      --plat-cc:#e6486f; --plat-cc-tint:#fdf3f7; --plat-cc-chip:#fbdde7; --plat-cc-ink:#bd3960;
+      --plat-la:#1f7ae0; --plat-la-tint:#f2f7fe; --plat-la-chip:#dcebfb; --plat-la-ink:#175fb0;
+      --plat-uw:#14a800; --plat-uw-tint:#f2faf1; --plat-uw-chip:#d7f0d2; --plat-uw-ink:#0e8400;
+    }
+    *{box-sizing:border-box;}
+    html,body{margin:0;}
+    body{
+      font-family:system-ui,-apple-system,"Segoe UI","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+      color:var(--ink); background:var(--bg);
+      min-height:100dvh; line-height:1.6;
+      -webkit-font-smoothing:antialiased;
+    }
+    .wrap{max-width:860px; margin:0 auto; padding:20px 16px 64px;}
+
+    header.app{margin-bottom:18px;}
+    header.app h1{font-size:22px; margin:0 0 4px; letter-spacing:.01em;}
+    header.app .sub{color:var(--muted); font-size:13.5px; margin:0;}
+
+    /* ---- generic card / panel ---- */
+    .panel{
+      background:var(--card); border:1px solid var(--line-strong);
+      border-radius:12px; padding:18px; margin:0 0 22px; box-shadow:var(--shadow);
+    }
+    .panel-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:0 0 14px;}
+    .panel-head h2{font-size:16px; margin:0;}
+    .panel-head .sub{color:var(--muted); font-size:12.5px;}
+
+    /* ---- dashboard ---- */
+    .dash-hero{
+      display:flex; flex-wrap:wrap; gap:16px 28px; align-items:flex-end; margin:0 0 14px;
+    }
+    .hero-item .lbl{font-size:12.5px; color:var(--muted); font-weight:600; display:block; margin-bottom:2px;}
+    .hero-item .big{font-size:30px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; color:var(--green);}
+    .hero-item .big.count{color:var(--teal-d);}
+    .hero-item .big small{font-size:15px; font-weight:700; color:var(--muted); margin-left:2px;}
+    .dash-stats{
+      display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr));
+      gap:10px; margin-top:6px;
+    }
+    .stat{
+      border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fcfcfb;
+      display:flex; flex-direction:column; gap:2px;
+    }
+    .stat .n{font-size:20px; font-weight:800; font-variant-numeric:tabular-nums;}
+    .stat .t{font-size:12px; color:var(--muted); font-weight:600;}
+    .stat.s-applied{border-color:#99f6e4;} .stat.s-applied .n{color:#0f766e;}
+    .stat.s-won{border-color:#bbf7d0;}     .stat.s-won .n{color:var(--green);}
+    .stat.s-delivering{border-color:#fde68a;} .stat.s-delivering .n{color:#92651a;}
+    .stat.s-done{border-color:#ddd6fe;}    .stat.s-done .n{color:#6d28d9;}
+    .dash-loading,.dash-error{font-size:13.5px; color:var(--muted);}
+    .dash-error{color:var(--bad-ink);}
+    .dev-tag{
+      display:inline-block; background:#eef6ff; border:1px solid #cfe3ff; color:#1d4ed8;
+      border-radius:999px; padding:2px 9px; font-size:11px; font-weight:700; margin-left:8px; vertical-align:1px;
+    }
+    .dev-tag[hidden]{display:none;}  /* keep the hidden attribute effective over display:inline-block */
+    .mini-btn{
+      appearance:none; border:1px solid var(--line-strong); background:#fff; color:var(--ink);
+      font:inherit; font-size:12.5px; font-weight:600; padding:5px 11px; border-radius:8px; cursor:pointer;
+    }
+    .mini-btn:hover{background:#f8fafa; border-color:var(--teal);}
+
+    /* ---- monthly earnings bar chart (報酬 tab) ---- */
+    .chart-block{margin:18px 0 0; padding-top:14px; border-top:1px dashed var(--line);}
+    .chart-h{font-size:13px; margin:0 0 12px; color:var(--muted); font-weight:700;}
+    .chart-empty{font-size:13px; color:var(--muted); margin:0; padding:8px 0;}
+    .barchart{display:flex; align-items:flex-end; gap:10px; padding:4px 2px 0; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+    .bar-col{flex:1 1 0; min-width:36px; display:flex; flex-direction:column; align-items:center; gap:6px;}
+    .bar-val{font-size:11px; font-weight:800; color:var(--green); font-variant-numeric:tabular-nums; white-space:nowrap;}
+    .bar-wrap{display:flex; align-items:flex-end; height:120px; width:100%;}
+    .bar{width:100%; max-width:46px; margin:0 auto; background:linear-gradient(180deg,#2dd4bf,#0f8e80); border-radius:6px 6px 0 0; min-height:3px;}
+    .bar.zero{background:var(--line-strong);}
+    .bar-lbl{font-size:11px; color:var(--muted); white-space:nowrap;}
+
+    /* ---- onboarding form ---- */
+    .form-grid{display:flex; flex-direction:column; gap:16px;}
+    /* keep the [hidden] attribute effective over the .form-grid display:flex
+       (so collapsing the form after a search actually hides it) */
+    #profileForm[hidden]{display:none;}
+    .fld{display:flex; flex-direction:column; gap:6px;}
+    .fld > label{font-weight:600; font-size:14px;}
+    .fld .help{font-size:12px; color:var(--muted); line-height:1.5;}
+    .fld input[type="text"], .fld input[type="number"], .fld textarea, .fld select{
+      width:100%; font:inherit; line-height:1.6; color:var(--ink);
+      border:1px solid var(--line-strong); border-radius:10px; padding:11px 13px; background:#fcfcfb;
+    }
+    .fld textarea{resize:vertical; min-height:84px;}
+    .fld textarea.tall{min-height:120px;}
+    .fld input:focus, .fld textarea:focus, .fld select:focus{
+      outline:2px solid var(--teal); outline-offset:1px; border-color:var(--teal);
+    }
+    .fld .suffix-wrap{display:flex; align-items:center; gap:8px;}
+    .fld .suffix-wrap input{max-width:200px;}
+    .fld .suffix-wrap .suffix{font-size:13.5px; color:var(--muted); font-weight:600;}
+
+    /* platform picker (対象サービス・複数選択可) */
+    .plat-grid{display:flex; flex-wrap:wrap; gap:10px;}
+    .plat{
+      position:relative; display:flex; align-items:center; gap:9px; cursor:pointer;
+      border:1px solid var(--line-strong); border-radius:10px; background:#fff;
+      padding:10px 15px 10px 13px; font-size:14px; font-weight:600; color:var(--ink);
+      transition:border-color .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .plat:hover{border-color:var(--teal);}
+    .plat input{position:absolute; opacity:0; width:0; height:0;}
+    .plat .box{
+      width:18px; height:18px; flex:none; border-radius:5px;
+      border:1.5px solid var(--line-strong); background:#fff;
+      display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px;
+      transition:background .15s ease, border-color .15s ease;
+    }
+    .plat .box::after{content:"✓"; opacity:0; transform:scale(.6); transition:opacity .12s ease, transform .12s ease;}
+    .plat:has(input:checked){
+      border-color:var(--teal); background:#f0fbf9; box-shadow:inset 0 0 0 1px var(--teal);
+    }
+    .plat:has(input:checked) .box{background:var(--teal); border-color:var(--teal);}
+    .plat:has(input:checked) .box::after{opacity:1; transform:scale(1);}
+    .plat:has(input:focus-visible){outline:2px solid var(--teal); outline-offset:2px;}
+    .plat .en{font-size:11px; font-weight:600; color:var(--muted); margin-left:1px;}
+    .plat.disabled{opacity:.5; cursor:not-allowed; background:#f3f4f6;}
+    .plat.disabled:hover{border-color:var(--line-strong);}
+    .plat.disabled .box{background:#e5e7eb; border-color:var(--line-strong);}
+
+    /* per-service profile override (optional, collapsed; only shown when 2+
+       services are selected — keeps the single-service default view clean) */
+    .plat-overrides{display:flex; flex-direction:column; gap:8px; margin-top:6px;}
+    .plat-overrides:empty{display:none;}
+    .plat-overrides .ov-intro{font-size:12px; color:var(--muted); margin:2px 0 0;}
+    details.plat-override{border:1px solid var(--line); border-radius:9px; background:#fcfcfb;}
+    details.plat-override > summary{
+      cursor:pointer; list-style:none; display:flex; align-items:center; gap:8px;
+      padding:9px 12px; font-size:12.5px; font-weight:600; color:var(--muted);
+    }
+    details.plat-override > summary::-webkit-details-marker{display:none;}
+    details.plat-override > summary .chev{transition:transform .15s ease; font-size:10px;}
+    details.plat-override[open] > summary .chev{transform:rotate(90deg);}
+    details.plat-override > summary .ov-on{
+      display:none; margin-left:auto; color:var(--teal-d); font-weight:700; font-size:11.5px;
+    }
+    details.plat-override.filled > summary{color:var(--ink);}
+    details.plat-override.filled > summary .ov-on{display:inline;}
+    .plat-override .ov-body{padding:0 12px 12px;}
+    .plat-override .ov-help{font-size:11.5px; color:var(--muted); margin:0 0 6px; line-height:1.5;}
+    .plat-override textarea{
+      width:100%; font:inherit; line-height:1.6; color:var(--ink);
+      border:1px solid var(--line-strong); border-radius:8px; padding:9px 11px; background:#fff;
+      resize:vertical; min-height:64px;
+    }
+    .plat-override textarea:focus{outline:2px solid var(--teal); outline-offset:1px; border-color:var(--teal);}
+
+    /* skill picker (得意分野/スキル・選択式・複数可) — the PRIMARY way to set
+       skills: a curated set of common crowdsourcing skills as compact pill chips,
+       grouped under small group labels, plus an optional free-text box for the
+       long tail. Real checkboxes (name="skill") keep it accessible + keyboard-
+       navigable AND form-integrated, so the existing form-level change listener
+       auto-persists exactly like the platform picker. Selected = teal fill (the
+       app accent) — no extra glyph, so selecting never reflows the wrapping row.
+       The effective skills value stays a clean comma-joined string (collectSkills),
+       so the backend scorer contract is unchanged. */
+    .skill-picker{display:flex; flex-direction:column; gap:12px; margin:2px 0 2px;}
+    .skill-group{display:flex; flex-direction:column; gap:7px;}
+    .skill-group .sg-label{font-size:11.5px; font-weight:700; color:var(--muted); letter-spacing:.02em;}
+    .skill-chips{display:flex; flex-wrap:wrap; gap:7px;}
+    .skill-chip{
+      position:relative; display:inline-flex; align-items:center; cursor:pointer;
+      border:1px solid var(--line-strong); border-radius:999px; background:#fff;
+      padding:6px 13px; font-size:13px; font-weight:600; color:var(--ink); line-height:1.3;
+      transition:border-color .15s ease, background .15s ease, color .15s ease;
+    }
+    .skill-chip:hover{border-color:var(--teal);}
+    .skill-chip input{position:absolute; opacity:0; width:0; height:0;}
+    .skill-chip:has(input:checked){background:var(--teal); border-color:var(--teal); color:#fff;}
+    .skill-chip:has(input:focus-visible){outline:2px solid var(--teal); outline-offset:2px;}
+    .skill-other{display:flex; flex-direction:column; gap:5px; margin-top:2px;}
+    .skill-other .skill-other-lbl{font-size:12.5px; font-weight:600; color:var(--muted);}
+
+    /* segmented radio (個人 / 法人) */
+    .seg{display:inline-flex; border:1px solid var(--line-strong); border-radius:10px; overflow:hidden; background:#fff;}
+    .seg label{
+      position:relative; cursor:pointer; padding:9px 20px; font-size:14px; font-weight:600; color:var(--muted);
+      display:flex; align-items:center; gap:6px;
+    }
+    .seg label + label{border-left:1px solid var(--line-strong);}
+    .seg input{position:absolute; opacity:0; width:0; height:0;}
+    .seg label:has(input:checked){background:var(--teal); color:#fff;}
+    .seg label:has(input:focus-visible){outline:2px solid var(--teal); outline-offset:2px;}
+
+    .form-foot{
+      display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px; margin-top:4px;
+      padding-top:16px; border-top:1px dashed var(--line);
+    }
+    button#run{
+      appearance:none; border:0; cursor:pointer;
+      background:var(--teal); color:#fff; font:inherit; font-weight:700;
+      padding:12px 24px; border-radius:9px; box-shadow:var(--shadow);
+      transition:background .15s ease;
+    }
+    button#run:hover:not(:disabled){background:var(--teal-d);}
+    button#run:disabled{opacity:.6; cursor:progress;}
+    .saved-toast{
+      font-size:13px; color:var(--green); font-weight:700; opacity:0; transition:opacity .2s ease;
+    }
+    .saved-toast.show{opacity:1;}
+    .spinner{
+      display:inline-block; width:14px; height:14px; margin-right:8px; vertical-align:-2px;
+      border:2px solid rgba(255,255,255,.5); border-top-color:#fff; border-radius:50%;
+      animation:spin .7s linear infinite;
+    }
+    .spinner.sm{width:12px; height:12px; border-color:rgba(20,184,166,.4); border-top-color:var(--teal); margin-right:6px;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+
+    /* ---- status / error ---- */
+    .error{
+      background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad-ink);
+      border-radius:10px; padding:12px 14px; margin:0 0 18px;
+    }
+    .error b{display:block; margin-bottom:2px;}
+    .devnote{
+      background:#eef6ff; border:1px solid #cfe3ff; color:#1d4ed8;
+      border-radius:8px; padding:8px 12px; margin:0 0 16px; font-size:13px;
+    }
+
+    /* ---- profile summary chips ---- */
+    .summary{
+      background:var(--card); border:1px solid var(--line-strong);
+      border-radius:12px; padding:14px 16px; margin:0 0 22px; box-shadow:var(--shadow);
+    }
+    .summary h2{font-size:14px; margin:0 0 10px; color:var(--muted); font-weight:700;}
+    .sum-row{display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center;}
+    .sum-group{display:flex; flex-wrap:wrap; align-items:center; gap:6px;}
+    .sum-group .lbl{font-size:12.5px; color:var(--muted); font-weight:600;}
+    .tag{
+      display:inline-block; background:var(--chip-bg); color:var(--chip-ink);
+      border:1px solid #d7e6e3; border-radius:999px;
+      padding:3px 11px; font-size:12.5px; font-weight:600;
+    }
+    .tag.ng{background:var(--bad-bg); color:var(--bad-ink); border-color:var(--bad-line);}
+    .tag.rate{background:#ecfdf5; color:var(--green); border-color:#bbf7d0;}
+    .tag.empty{background:transparent; border:1px dashed var(--line-strong); color:var(--muted); font-weight:500;}
+
+    /* ---- tabbed lifecycle view ---- */
+    .tabview[hidden]{display:none;}
+    .tabs{
+      display:flex; gap:2px; overflow-x:auto; border-bottom:1px solid var(--line-strong);
+      margin:0 0 18px; scrollbar-width:thin; -webkit-overflow-scrolling:touch;
+    }
+    .tabs button{
+      appearance:none; border:0; background:transparent; font:inherit; font-weight:700; font-size:14px;
+      color:var(--muted); padding:11px 14px 10px; cursor:pointer; white-space:nowrap;
+      border-bottom:2.5px solid transparent; display:inline-flex; align-items:center; gap:7px; flex:0 0 auto;
+      transition:color .15s ease, border-color .15s ease;
+    }
+    .tabs button:hover{color:var(--ink);}
+    .tabs button[aria-selected="true"]{color:var(--teal-d); border-bottom-color:var(--teal);}
+    .tabs button:focus-visible{outline:2px solid var(--teal); outline-offset:-2px; border-radius:6px;}
+    .tab-count{
+      display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px;
+      padding:0 6px; border-radius:999px; background:var(--chip-bg); color:var(--chip-ink);
+      font-size:11.5px; font-weight:800; font-variant-numeric:tabular-nums;
+    }
+    .tab-count:empty{display:none;}
+    .tabs button[aria-selected="true"] .tab-count{background:var(--teal); color:#fff;}
+    .tabpanel{animation:fadein .18s ease;}
+    .tabpanel[hidden]{display:none;}
+    @keyframes fadein{from{opacity:0;} to{opacity:1;}}
+
+    /* ---- job list ---- */
+    .list-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:0 0 8px;}
+    .list-head h2{font-size:18px; margin:0;}
+    .list-head .count{color:var(--muted); font-size:13px;}
+
+    .job{
+      background:var(--card); border:1px solid var(--line-strong);
+      border-radius:12px; padding:16px 18px; margin:14px 0; box-shadow:var(--shadow);
+    }
+    .job.ineligible{opacity:.62; background:#fbfbfa;}
+    /* per-platform source accent — glance-distinguishable, kept subtle (4px left
+       border + very faint tint). Placed AFTER .ineligible so 対象外 cards keep their
+       source accent while opacity still de-emphasizes them. box-sizing:border-box
+       means the 4px border adds no width → no mobile overflow. */
+    .job.plat-crowdworks{border-left:4px solid var(--plat-cw); background:var(--plat-cw-tint);}
+    .job.plat-coconala{  border-left:4px solid var(--plat-cc); background:var(--plat-cc-tint);}
+    .job.plat-lancers{   border-left:4px solid var(--plat-la); background:var(--plat-la-tint);}
+    .job.plat-upwork{    border-left:4px solid var(--plat-uw); background:var(--plat-uw-tint);}
+    /* small platform chip (sits as the サービス value in the meta row) */
+    .plat-chip{
+      display:inline-flex; align-items:center; white-space:nowrap; line-height:1.5;
+      border-radius:999px; padding:2px 9px; font-size:11.5px; font-weight:700;
+      border:1px solid transparent; vertical-align:1px;
+    }
+    .plat-chip.plat-chip-crowdworks{background:var(--plat-cw-chip); color:var(--plat-cw-ink); border-color:var(--plat-cw);}
+    .plat-chip.plat-chip-coconala{  background:var(--plat-cc-chip); color:var(--plat-cc-ink); border-color:var(--plat-cc);}
+    .plat-chip.plat-chip-lancers{   background:var(--plat-la-chip); color:var(--plat-la-ink); border-color:var(--plat-la);}
+    .plat-chip.plat-chip-upwork{    background:var(--plat-uw-chip); color:var(--plat-uw-ink); border-color:var(--plat-uw);}
+    /* per-platform logo tile — pinned to the TOP-LEFT of every job card (the
+       first item in the .job-top flex row). Shows the platform's REAL logo in a
+       clean rounded white tile (subtle border + shadow) so it sits well over any
+       card tint. Square-ish marks (coconala/lancers) use a square tile; the wide
+       クラウドワークス wordmark uses a wider tile (.wide) so it stays legible at
+       small size. Complements the existing per-platform left-border + chip. */
+    .plat-logo{
+      flex:none; display:inline-flex; align-items:center; justify-content:center;
+      width:32px; height:32px; padding:4px; box-sizing:border-box;
+      background:#fff; border:1px solid var(--line-strong); border-radius:9px;
+      box-shadow:0 1px 2px rgba(15,23,42,.10), inset 0 0 0 1px rgba(255,255,255,.6);
+      overflow:hidden;
+    }
+    .plat-logo img{
+      display:block; max-width:100%; max-height:100%;
+      width:100%; height:100%; object-fit:contain; border-radius:4px;
+    }
+    /* wide wordmark (クラウドワークス): let the tile grow horizontally and keep a
+       legible glyph height so the text stays readable instead of squashed. */
+    .plat-logo.wide{width:auto; min-width:32px; height:30px; padding:4px 8px;}
+    .plat-logo.wide img{width:auto; height:100%;}
+    .job-top{display:flex; flex-wrap:wrap; gap:10px; align-items:flex-start; justify-content:space-between;}
+    .job h3{font-size:16.5px; margin:0; line-height:1.35; flex:1 1 60%; min-width:0;}
+    .job .client{color:var(--muted); font-size:13px; margin:2px 0 0;}
+    .meta{display:flex; flex-wrap:wrap; gap:6px 16px; margin:10px 0 0; font-size:13.5px; color:#374151;}
+    .meta .k{color:var(--muted); margin-right:4px;}
+
+    .badge{
+      display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+      border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:700;
+      border:1px solid transparent;
+    }
+    .badge .score{font-variant-numeric:tabular-nums;}
+    .badge.good{background:#ecfdf5; color:var(--green); border-color:#bbf7d0;}
+    .badge.mid{background:#fffbeb; color:#92651a; border-color:#fde68a;}
+    .badge.low{background:#f1f5f9; color:#475569; border-color:#e2e8f0;}
+    .badge.no{background:var(--bad-bg); color:var(--bad-ink); border-color:var(--bad-line);}
+
+    .skills{display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 0;}
+    .skills .lbl{font-size:12.5px; color:var(--muted); font-weight:600; align-self:center;}
+
+    /* ---- per-job status lifecycle ---- */
+    .status-row{
+      display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+      margin:14px 0 0; padding-top:12px; border-top:1px dashed var(--line);
+    }
+    .status-row .lbl{font-size:12.5px; color:var(--muted); font-weight:600;}
+    .sbadge{
+      display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+      border-radius:999px; padding:4px 12px; font-size:12.5px; font-weight:700; border:1px solid transparent;
+    }
+    .sbadge.st-候補{background:#f1f5f9; color:#475569; border-color:#e2e8f0;}
+    .sbadge.st-応募完了{background:#ccfbf1; color:#0f766e; border-color:#99f6e4;}
+    .sbadge.st-契約成立{background:#ecfdf5; color:var(--green); border-color:#bbf7d0;}
+    .sbadge.st-納品中{background:#fffbeb; color:#92651a; border-color:#fde68a;}
+    .sbadge.st-納品完了{background:#f5f3ff; color:#6d28d9; border-color:#ddd6fe;}
+    .status-btn{
+      appearance:none; cursor:pointer; font:inherit; font-size:13px; font-weight:700;
+      padding:8px 15px; border-radius:9px; border:1px solid var(--teal); background:#fff; color:var(--teal-d);
+      transition:background .15s ease, color .15s ease;
+    }
+    .status-btn:hover:not(:disabled){background:var(--teal); color:#fff;}
+    .status-btn.done{border-color:var(--green); color:var(--green);}
+    .status-btn.done:hover:not(:disabled){background:var(--green); color:#fff;}
+    .status-btn:disabled{opacity:.6; cursor:progress;}
+    .status-done-note{font-size:12.5px; color:var(--muted); font-weight:600;}
+    .status-err{font-size:12.5px; color:var(--bad-ink); flex:1 1 100%;}
+
+    /* aging since applied (応募した案件) */
+    .aging-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 0;}
+    .age{
+      display:inline-flex; align-items:center; gap:5px; border-radius:999px; padding:4px 11px;
+      font-size:12.5px; font-weight:700; background:var(--chip-bg); color:var(--chip-ink); border:1px solid #d7e6e3;
+    }
+    .age.warn{background:var(--amber-bg); color:var(--amber-ink); border-color:var(--amber-line);}
+    .no-reply-hint{flex:1 1 100%; font-size:12.5px; color:var(--muted); margin:2px 0 0;}
+
+    /* deliverable (完了) */
+    .deliverable{
+      border-left:4px solid var(--green); background:#f3faf5; border-radius:0 8px 8px 0;
+      padding:12px 14px; margin:14px 0 0;
+    }
+    .deliverable-head{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px;}
+    .deliverable-head .dl-title{font-weight:800; font-size:13.5px; color:var(--green);}
+    .deliverable pre{
+      white-space:pre-wrap; overflow-wrap:anywhere; margin:0 0 10px;
+      font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+      font-size:12.5px; line-height:1.6; color:#293241;
+    }
+    .deliverable-actions{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+    .dl-link{
+      display:inline-block; background:var(--green); color:#fff; text-decoration:none;
+      padding:6px 13px; border-radius:8px; font-weight:700; font-size:12.5px;
+    }
+    .dl-link:hover{background:var(--green-d);}
+    .deliverable-note{font-size:12.5px; color:var(--muted); margin:0;}
+
+    /* apply */
+    .apply{margin:14px 0 0; display:flex; flex-wrap:wrap; align-items:center; gap:10px;}
+    .apply-link{
+      display:inline-block; background:var(--green); color:#fff; text-decoration:none;
+      padding:9px 16px; border-radius:9px; font-weight:700; font-size:14px;
+      box-shadow:var(--shadow); transition:background .15s ease;
+    }
+    .apply-link:hover{background:var(--green-d);}
+    .apply-link:focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
+    .apply .hint{color:var(--muted); font-size:12.5px; flex:1 1 200px; min-width:0;}
+
+    /* drafts */
+    details.drafts{margin:14px 0 0; border-top:1px dashed var(--line); padding-top:12px;}
+    details.drafts > summary{
+      cursor:pointer; font-weight:700; font-size:13.5px; color:var(--teal-d);
+      list-style:none; display:flex; align-items:center; gap:8px;
+    }
+    details.drafts > summary::-webkit-details-marker{display:none;}
+    details.drafts > summary .chev{transition:transform .15s ease; font-size:11px; color:var(--muted);}
+    details.drafts[open] > summary .chev{transform:rotate(90deg);}
+    .draft{
+      border-left:4px solid var(--teal); background:#f8fafa;
+      border-radius:0 8px 8px 0; padding:10px 14px; margin:12px 0 0;
+    }
+    .draft-head{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px;}
+    .draft-type{font-weight:700; font-size:13px; text-transform:capitalize;}
+    .draft-id{font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums;}
+    .pending-chip{
+      background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink);
+      border-radius:999px; padding:2px 10px; font-size:11.5px; font-weight:700; white-space:nowrap;
+    }
+    .draft pre{
+      white-space:pre-wrap; overflow-wrap:anywhere; margin:0;
+      font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+      font-size:12.5px; line-height:1.6; color:#293241;
+    }
+    .draft-actions{margin:10px 0 0;}
+    .copy-btn{
+      appearance:none; border:1px solid var(--teal); background:#fff; color:var(--teal-d);
+      font:inherit; font-size:12.5px; font-weight:700; padding:6px 13px; border-radius:8px; cursor:pointer;
+      transition:background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .copy-btn:hover{background:var(--teal); color:#fff;}
+    .copy-btn.copied{background:var(--green); border-color:var(--green); color:#fff;}
+    .copy-btn.failed{background:var(--bad-bg); border-color:var(--bad-line); color:var(--bad-ink);}
+    .nodraft{color:var(--muted); font-size:13px; margin:12px 0 0;}
+
+    /* on-demand AI draft generation */
+    .draft-zone{margin:14px 0 0; border-top:1px dashed var(--line); padding-top:12px;}
+    .gen-draft-btn{
+      appearance:none; border:1px solid var(--teal); background:var(--teal); color:#fff;
+      font:inherit; font-size:13.5px; font-weight:700; padding:9px 16px; border-radius:9px;
+      cursor:pointer; display:inline-flex; align-items:center; gap:8px; box-shadow:var(--shadow);
+      transition:background .15s ease, opacity .15s ease;
+    }
+    .gen-draft-btn:hover{background:var(--teal-d);}
+    .gen-draft-btn:disabled{opacity:.7; cursor:default;}
+    .gen-draft-btn:focus-visible{outline:2px solid var(--teal-d); outline-offset:2px;}
+    .gen-draft-hint{color:var(--muted); font-size:12.5px; margin:8px 0 0; line-height:1.55;}
+    .draft-out{margin:10px 0 0;}
+    .draft-loading{
+      display:inline-flex; align-items:center; gap:8px; color:var(--teal-d);
+      font-size:13px; font-weight:600;
+    }
+    .draft-note{
+      margin:0 0 8px; font-size:12.5px; font-weight:600;
+      background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink);
+      border-radius:8px; padding:6px 10px; line-height:1.5;
+    }
+    .draft-err{
+      margin:0; font-size:13px; color:var(--bad-ink);
+      background:var(--bad-bg); border:1px solid var(--bad-line);
+      border-radius:8px; padding:8px 12px; line-height:1.55;
+    }
+
+    .empty-state{
+      text-align:center; color:var(--muted); padding:36px 12px; font-size:14px;
+      border:1px dashed var(--line-strong); border-radius:12px; background:var(--card);
+    }
+
+    /* ---- searching state / honest fetch-error+retry / draft footer ---- */
+    .empty-state.searching{color:var(--ink);}
+    .empty-state .searching-line{font-weight:700; font-size:15px; margin:0 0 6px;}
+    .empty-state .searching-line .spinner.sm{vertical-align:-1px;}
+    .empty-state .searching-elapsed{
+      font-size:12.5px; font-weight:600; color:var(--muted);
+      font-variant-numeric:tabular-nums; margin-left:6px;
+    }
+    .empty-state .searching-note{font-size:13px; color:var(--muted); margin:0;}
+    .empty-state .searching-stage{
+      font-size:12.5px; font-weight:600; color:var(--teal-d); margin:9px 0 0;
+      display:inline-flex; align-items:center; gap:6px;
+    }
+    .error .err-msg{margin:0 0 8px;}
+    .error .err-detail{font-size:12px; color:#9f5b5b; margin:0 0 10px; overflow-wrap:anywhere;}
+    .error .retry-btn{margin-top:2px;}
+    .draft-foot{margin:8px 0 0; font-size:12px; color:var(--muted); line-height:1.55;}
+
+    /* ---- 対象外（collapsed, de-emphasized）---- */
+    details.excluded-block{margin:26px 0 0;}
+    details.excluded-block > summary{
+      cursor:pointer; font-weight:700; font-size:14px; color:var(--muted);
+      list-style:none; display:flex; align-items:center; gap:8px;
+      padding:12px 0; border-top:1px dashed var(--line);
+    }
+    details.excluded-block > summary::-webkit-details-marker{display:none;}
+    details.excluded-block > summary .chev{transition:transform .15s ease; font-size:11px;}
+    details.excluded-block[open] > summary .chev{transform:rotate(90deg);}
+    details.excluded-block .job{opacity:.66;}
+    .exclude-reason{
+      display:inline-block; margin:10px 0 0;
+      background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad-ink);
+      border-radius:8px; padding:4px 10px; font-size:12.5px; font-weight:600;
+    }
+
+    @media (max-width:480px){
+      .wrap{padding:14px 12px 48px;}
+      header.app h1{font-size:19px;}
+      .form-foot{flex-direction:column; align-items:stretch;}
+      button#run{width:100%;}
+      .job h3{flex-basis:100%;}
+      .hero-item .big{font-size:26px;}
+      .tabs button{padding:10px 10px 9px; font-size:13px;}
+      .bar-col{min-width:30px;}
+    }
+
+    /* ===== account / auth layer (login・register・account bar・mypage) ===== */
+    [hidden]{display:none !important;}  /* make the hidden attribute reliably win */
+
+    /* boot loading (shown until /api/auth/me resolves — avoids login/app flash) */
+    .boot-loading{
+      min-height:100dvh; display:flex; align-items:center; justify-content:center;
+      gap:10px; color:var(--muted); font-size:14px; font-weight:600;
+    }
+
+    /* full-screen login / register screen */
+    .auth-screen{ min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:24px 16px; }
+    .auth-card{
+      width:100%; max-width:420px; background:var(--card); border:1px solid var(--line-strong);
+      border-radius:16px; padding:28px 24px 26px; box-shadow:0 6px 24px rgba(15,23,42,.10), var(--shadow);
+    }
+    .auth-brand{ text-align:center; margin:0 0 20px; }
+    .auth-brand .logo{
+      width:52px; height:52px; border-radius:13px; margin:0 auto 10px; display:block;
+      box-shadow:var(--shadow); background:#fff; object-fit:contain;
+    }
+    .auth-brand h1{ font-size:21px; margin:0 0 4px; letter-spacing:.01em; }
+    .auth-brand p{ color:var(--muted); font-size:13px; margin:0; line-height:1.5; }
+    .auth-tabs{ display:flex; gap:4px; background:var(--chip-bg); border-radius:11px; padding:4px; margin:0 0 18px; }
+    .auth-tabs button{
+      flex:1 1 0; appearance:none; border:0; background:transparent; font:inherit; font-weight:700;
+      font-size:14px; color:var(--muted); padding:9px 6px; border-radius:8px; cursor:pointer;
+      transition:background .15s ease, color .15s ease;
+    }
+    .auth-tabs button[aria-selected="true"]{ background:#fff; color:var(--teal-d); box-shadow:var(--shadow); }
+    .auth-tabs button:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+    .auth-form{ display:flex; flex-direction:column; gap:14px; }
+    .auth-form[hidden]{ display:none; }
+    .auth-form .fld > label{ font-weight:600; font-size:13.5px; }
+    .auth-form input{
+      width:100%; font:inherit; line-height:1.6; color:var(--ink);
+      border:1px solid var(--line-strong); border-radius:10px; padding:11px 13px; background:#fcfcfb;
+    }
+    .auth-form input:focus{ outline:2px solid var(--teal); outline-offset:1px; border-color:var(--teal); }
+    .auth-submit{
+      appearance:none; border:0; cursor:pointer; width:100%;
+      background:var(--teal); color:#fff; font:inherit; font-weight:700;
+      padding:13px 18px; border-radius:10px; box-shadow:var(--shadow); transition:background .15s ease;
+      display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-top:2px;
+    }
+    .auth-submit:hover:not(:disabled){ background:var(--teal-d); }
+    .auth-submit:disabled{ opacity:.65; cursor:progress; }
+    .auth-err{
+      background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad-ink);
+      border-radius:10px; padding:10px 13px; font-size:13px; line-height:1.5; margin:0;
+    }
+    .auth-or{
+      display:flex; align-items:center; gap:12px; color:var(--muted); font-size:12.5px;
+      font-weight:600; margin:18px 0;
+    }
+    .auth-or::before, .auth-or::after{ content:""; flex:1 1 0; height:1px; background:var(--line-strong); }
+    .discord-btn{
+      appearance:none; border:0; cursor:pointer; width:100%;
+      background:#5865F2; color:#fff; font:inherit; font-weight:700; font-size:14.5px;
+      padding:13px 18px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; gap:10px;
+      box-shadow:var(--shadow); transition:background .15s ease;
+    }
+    .discord-btn:hover{ background:#4752c4; }
+    .discord-btn:focus-visible{ outline:2px solid #4752c4; outline-offset:2px; }
+    .discord-btn svg{ width:21px; height:21px; flex:none; }
+    .auth-foot{ text-align:center; color:var(--muted); font-size:11.5px; line-height:1.6; margin:18px 0 0; }
+
+    /* header account bar (always visible once logged in → §2 "show the account") */
+    .app-head-row{ display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; }
+    .app-head-row > .titles{ min-width:0; flex:1 1 auto; }
+    .acct-bar{ display:flex; align-items:center; gap:12px; flex:0 0 auto; }
+    .acct-id{ display:flex; flex-direction:column; align-items:flex-end; line-height:1.3; min-width:0; }
+    .acct-id .acct-name{ font-size:13px; font-weight:700; color:var(--ink); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .acct-id .acct-email{ font-size:11.5px; color:var(--muted); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .acct-actions{ display:flex; gap:6px; flex:none; }
+
+    /* mypage / settings overlay (modal — always reachable, doesn't disturb cockpit) */
+    .overlay{
+      position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:60;
+      display:flex; align-items:flex-start; justify-content:center; padding:24px 16px; overflow:auto;
+    }
+    .overlay-card{
+      width:100%; max-width:560px; background:var(--card); border:1px solid var(--line-strong);
+      border-radius:16px; padding:22px; box-shadow:0 10px 40px rgba(15,23,42,.22); margin:auto 0;
+    }
+    .acct-detail{ display:flex; flex-direction:column; gap:4px; margin:0 0 18px; padding:14px 16px; background:#fcfcfb; border:1px solid var(--line); border-radius:11px; }
+    .acct-detail .ad-row{ display:flex; justify-content:space-between; gap:12px; font-size:13.5px; }
+    .acct-detail .ad-k{ color:var(--muted); font-weight:600; }
+    .acct-detail .ad-v{ color:var(--ink); font-weight:600; text-align:right; overflow-wrap:anywhere; }
+    .dispatch-state{
+      display:inline-block; font-size:12px; font-weight:700; border-radius:999px; padding:3px 11px;
+      background:var(--chip-bg); color:var(--chip-ink); border:1px solid #d7e6e3;
+    }
+    .dispatch-state.unset{ background:transparent; border:1px dashed var(--line-strong); color:var(--muted); font-weight:600; }
+    #dispatchErr{ background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad-ink); border-radius:10px; padding:10px 13px; font-size:13px; margin:12px 0 0; }
+
+    @media (max-width:480px){
+      .auth-card{ padding:22px 18px; }
+      .app-head-row{ flex-direction:column; }
+      .acct-bar{ width:100%; justify-content:space-between; }
+      .acct-id{ align-items:flex-start; }
+      .acct-id .acct-name, .acct-id .acct-email{ max-width:60vw; }
+      .overlay{ padding:14px 10px; }
+      .overlay-card{ padding:18px 15px; }
+    }
+
+    /* ================================================================== *
+     *  v2 — high-end UI/UX layer (2026-07)                                *
+     *  Purely ADDITIVE on top of the base styles above. It (a) refines the *
+     *  design system (color/type/spacing/shadows/motion) and (b) introduces*
+     *  a REAL desktop layout (>=1024px): wide app shell, sticky header,    *
+     *  two-pane "recommend" view, multi-column form + card grids.          *
+     *  No JS-referenced IDs/classes are altered — the only HTML change is   *
+     *  the layout-only .fld-wide helper on 4 form fields. Deleting this     *
+     *  whole block restores the original appearance 1:1.                   *
+     * ================================================================== */
+
+    /* ---- refined design tokens (later :root wins → global re-skin) ---- */
+    :root{
+      --bg:#e9edef;
+      --ink:#0f1b2d;
+      --muted:#5a6b7c;
+      --line:#e2e8ea;
+      --line-strong:#cfd8dc;
+      --radius-sm:8px; --radius:12px; --radius-lg:16px; --radius-xl:20px;
+      --shadow:0 1px 2px rgba(15,30,50,.05), 0 2px 6px rgba(15,30,50,.045);
+      --shadow-md:0 6px 18px rgba(15,30,50,.09), 0 1px 3px rgba(15,30,50,.06);
+      --shadow-lg:0 22px 56px rgba(15,30,50,.18);
+      --ring:0 0 0 3px rgba(20,184,166,.22);
+      --shell:1280px;
+    }
+
+    body{
+      background:
+        radial-gradient(960px 520px at 100% -140px, rgba(45,212,191,.11), transparent 60%),
+        radial-gradient(760px 480px at -8% -40px, rgba(45,140,212,.06), transparent 55%),
+        linear-gradient(180deg,#eef2f3 0%, #e6ebed 100%);
+      background-repeat:no-repeat; background-size:cover;
+      letter-spacing:.002em; text-rendering:optimizeLegibility;
+    }
+    ::selection{ background:rgba(20,184,166,.22); }
+
+    /* unified, accessible focus ring */
+    a:focus-visible, button:focus-visible, input:focus-visible,
+    textarea:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible{
+      outline:2px solid var(--teal); outline-offset:2px; border-radius:8px;
+    }
+    @media (prefers-reduced-motion:reduce){
+      *{ animation-duration:.001ms !important; transition-duration:.001ms !important; scroll-behavior:auto !important; }
+    }
+
+    /* ---------- login / register ---------- */
+    .auth-screen{
+      background:
+        radial-gradient(1100px 620px at 50% -280px, rgba(45,212,191,.17), transparent 60%),
+        linear-gradient(180deg,#eef2f3, #e4eaec);
+    }
+    .auth-card{ max-width:440px; padding:34px 30px 30px; border-radius:var(--radius-xl);
+      border-color:var(--line); box-shadow:var(--shadow-lg); }
+    .auth-brand .logo{ width:56px; height:56px; border-radius:15px; box-shadow:var(--shadow-md); }
+    .auth-brand h1{ font-size:23px; font-weight:800; }
+    .auth-brand p{ font-size:13.5px; max-width:33ch; margin:0 auto; }
+    .auth-tabs{ padding:5px; border-radius:13px; }
+    .auth-tabs button{ padding:10px 6px; }
+    .auth-form input{ border-radius:11px; transition:border-color .15s ease, box-shadow .15s ease; }
+    .auth-form input:focus{ box-shadow:var(--ring); }
+    .auth-submit{ padding:14px 18px; border-radius:12px; font-size:15px; letter-spacing:.02em;
+      transition:background .15s ease, transform .08s ease, box-shadow .15s ease; }
+    .auth-submit:hover:not(:disabled){ box-shadow:0 8px 20px rgba(20,184,166,.32); transform:translateY(-1px); }
+    .auth-submit:active:not(:disabled){ transform:translateY(0); }
+    .discord-btn{ border-radius:12px; transition:background .15s ease, transform .08s ease, box-shadow .15s ease; }
+    .discord-btn:hover{ box-shadow:0 8px 20px rgba(88,101,242,.34); transform:translateY(-1px); }
+
+    /* ---------- app shell + header (full-bleed bar) ---------- */
+    .wrap{ max-width:var(--shell); }
+    header.app{
+      margin:-20px -16px 22px; padding:11px 16px;
+      background:#eef2f3;
+      background:color-mix(in srgb, #eef2f3 86%, transparent);
+      -webkit-backdrop-filter:saturate(150%) blur(12px); backdrop-filter:saturate(150%) blur(12px);
+      border-bottom:1px solid var(--line);
+    }
+    .app-head-row{ align-items:center; max-width:var(--shell); margin:0 auto; gap:14px; }
+    header.app h1{ display:flex; align-items:center; gap:11px; font-size:18px; font-weight:800; margin:0; }
+    header.app h1::before{
+      content:""; flex:none; width:30px; height:30px; border-radius:9px;
+      background:url('/static/icon-192.png') center/cover, var(--teal);
+      box-shadow:var(--shadow), inset 0 0 0 1px rgba(255,255,255,.4);
+    }
+    header.app .sub{ font-size:12.5px; margin-top:3px; }
+    .acct-id .acct-name{ font-size:13px; font-weight:700; }
+    .acct-id .acct-email{ font-size:11px; }
+    .mini-btn{ border-radius:9px; transition:background .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease; }
+    .mini-btn:hover{ box-shadow:var(--shadow); }
+
+    /* ---------- fields / panels / cards polish (both layouts) ---------- */
+    .panel{ border-radius:var(--radius-lg); border-color:var(--line); box-shadow:var(--shadow-md); padding:22px; }
+    .panel-head h2{ font-size:16.5px; font-weight:800; }
+    .summary{ border-radius:var(--radius); border-color:var(--line); box-shadow:var(--shadow); }
+    .fld input[type="text"], .fld input[type="number"], .fld textarea, .fld select{
+      border-radius:11px; background:#fff; transition:border-color .15s ease, box-shadow .15s ease; }
+    .fld input:focus, .fld textarea:focus, .fld select:focus{ box-shadow:var(--ring); }
+    .fld > label{ font-size:13.5px; }
+    .fld .help{ font-size:11.5px; }
+
+    .job{ border-radius:var(--radius); border-color:var(--line); box-shadow:var(--shadow);
+      transition:box-shadow .18s ease, transform .18s ease, border-color .18s ease; }
+    @media (hover:hover){
+      .job:hover{ box-shadow:var(--shadow-md); transform:translateY(-2px); }
+    }
+    .job h3{ font-weight:700; }
+    .apply-link, .gen-draft-btn, .status-btn, .copy-btn, .dl-link, button#run{
+      transition:background .15s ease, color .15s ease, box-shadow .15s ease, transform .08s ease, border-color .15s ease; }
+    .apply-link:hover, .gen-draft-btn:hover{ transform:translateY(-1px); box-shadow:0 6px 16px rgba(20,184,166,.26); }
+    button#run{ border-radius:11px; padding:13px 26px; }
+    button#run:hover:not(:disabled){ box-shadow:0 8px 20px rgba(20,184,166,.30); transform:translateY(-1px); }
+    button#run:active:not(:disabled){ transform:translateY(0); }
+    .tabs{ gap:4px; border-bottom-color:var(--line); }
+    .overlay{ -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+    .overlay-card{ border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); }
+
+    /* ---------- skeleton loading cards (shown while a cold search runs) ---------- */
+    .job.skel{ pointer-events:none; background:#fff; }
+    .job.skel .sk{ border-radius:7px;
+      background:linear-gradient(100deg,#e9edf0 28%,#f5f8f9 50%,#e9edf0 72%);
+      background-size:220% 100%; animation:sksh 1.3s ease-in-out infinite; }
+    @keyframes sksh{ 0%{background-position:220% 0;} 100%{background-position:-220% 0;} }
+
+    /* ================================================================== *
+     *  DESKTOP LAYOUT (>=1024px) — the real, non-"stretched mobile" view   *
+     * ================================================================== */
+    @media (min-width:1024px){
+      .wrap{ padding:26px 32px 88px; }
+
+      /* sticky top app bar (account always reachable) */
+      header.app{ position:sticky; top:0; z-index:30; margin:-26px -32px 26px; padding:12px 32px; }
+      header.app h1{ font-size:19px; }
+      header.app .sub{ display:none; }   /* crisp single-row bar in-app */
+
+      /* profile form → 2-column grid (kills the "stretched single column") */
+      #profileForm.form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:18px 26px; align-items:start; }
+      #profileForm .fld{ min-width:0; }
+      #profileForm .fld.fld-wide{ grid-column:1 / -1; }
+      #profileForm .form-foot{ grid-column:1 / -1; }
+      .panel{ padding:26px 28px; }
+
+      /* recommend tab → two-pane: sticky "search profile" rail + results grid */
+      #tab-recommend{ display:flex; align-items:flex-start; gap:26px; }
+      #tab-recommend > #summary{ flex:0 0 258px; margin:0; position:sticky; top:80px; }
+      #tab-recommend > #summary .sum-row{ flex-direction:column; align-items:flex-start; gap:14px; }
+      #tab-recommend > #results{ flex:1 1 auto; min-width:0; }
+
+      /* job lists → responsive card grids (2–3 columns) */
+      #results, #appliedBody, #doneBody{
+        display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr));
+        gap:18px; align-content:start; align-items:start; }
+      #results > .list-head, #results > .empty-state, #results > details.excluded-block,
+      #appliedBody > .empty-state, #doneBody > .empty-state{ grid-column:1 / -1; }
+      #results > .job, #appliedBody > .job, #doneBody > .job{ margin:0; }
+
+      /* reward dashboard → centered, readable (not stretched thin) */
+      #tab-reward{ max-width:880px; margin:0 auto; }
+      .dash-hero{ gap:18px 44px; }
+      .dash-stats{ grid-template-columns:repeat(4, 1fr); }
+    }
+
+    @media (min-width:1560px){
+      #results, #appliedBody, #doneBody{ grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); }
+    }
+
+    /* ---------- mobile refinements (<=480px): keep single-column excellent ---------- */
+    @media (max-width:480px){
+      .wrap{ padding:12px 12px 56px; }
+      header.app{ margin:-12px -12px 14px; padding:11px 14px; }
+      header.app h1{ font-size:17px; }
+      header.app h1::before{ width:26px; height:26px; }
+      .panel{ padding:18px 15px; border-radius:14px; }
+      .mini-btn{ padding:10px 13px; }            /* ≥44px-ish tap height */
+      .status-btn, .copy-btn{ padding:11px 16px; }
+      .apply-link{ padding:12px 18px; }
+      .plat, .skill-chip{ min-height:42px; }
+      .tabs button{ padding:12px 12px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- boot loading (until /api/auth/me resolves: avoids a flash of login-or-app) -->
+  <div id="bootLoading" class="boot-loading">
+    <span class="spinner sm" aria-hidden="true"></span>読み込み中…
+  </div>
+
+  <!-- ===== login / register screen (shown when there is no valid session) ===== -->
+  <div id="authScreen" class="auth-screen" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img class="logo" src="/static/icon-512.png" alt="WorkMate"
+             onerror="this.style.display='none'">
+        <h1>WorkMate</h1>
+        <p>受注代行アシスタント。ログインして、あなた専用の案件・進捗・報酬を管理します。</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="ログインまたは新規登録">
+        <button type="button" role="tab" id="authtab-login" aria-selected="true">ログイン</button>
+        <button type="button" role="tab" id="authtab-register" aria-selected="false">新規登録</button>
+      </div>
+
+      <p id="authErr" class="auth-err" role="alert" hidden></p>
+
+      <!-- ログイン -->
+      <form id="loginForm" class="auth-form" autocomplete="on" novalidate>
+        <div class="fld">
+          <label for="login_email">メールアドレス</label>
+          <input id="login_email" name="email" type="email" inputmode="email"
+                 autocomplete="username" placeholder="you@example.com" required>
+        </div>
+        <div class="fld">
+          <label for="login_password">パスワード</label>
+          <input id="login_password" name="password" type="password"
+                 autocomplete="current-password" placeholder="パスワード" required>
+        </div>
+        <button type="submit" class="auth-submit" id="loginSubmit">ログイン</button>
+      </form>
+
+      <!-- 新規登録 -->
+      <form id="registerForm" class="auth-form" autocomplete="on" novalidate hidden>
+        <div class="fld">
+          <label for="reg_email">メールアドレス</label>
+          <input id="reg_email" name="email" type="email" inputmode="email"
+                 autocomplete="username" placeholder="you@example.com" required>
+        </div>
+        <div class="fld">
+          <label for="reg_password">パスワード</label>
+          <input id="reg_password" name="password" type="password"
+                 autocomplete="new-password" placeholder="8文字以上" required>
+        </div>
+        <div class="fld">
+          <label for="reg_password2">パスワード（確認）</label>
+          <input id="reg_password2" name="password2" type="password"
+                 autocomplete="new-password" placeholder="もう一度入力" required>
+        </div>
+        <button type="submit" class="auth-submit" id="registerSubmit">新規登録</button>
+      </form>
+
+      <div class="auth-or">または</div>
+
+      <button type="button" class="discord-btn" id="discordBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.317 4.369A19.79 19.79 0 0 0 15.885 3c-.2.36-.43.84-.59 1.225a18.27 18.27 0 0 0-4.59 0A12.6 12.6 0 0 0 10.11 3a19.74 19.74 0 0 0-4.435 1.37C2.79 8.59 2.01 12.69 2.4 16.73a19.9 19.9 0 0 0 6.06 3.06c.49-.67.92-1.38 1.29-2.13-.71-.27-1.39-.6-2.03-.99.17-.13.34-.26.5-.4 3.92 1.83 8.16 1.83 12.03 0 .16.14.33.27.5.4-.65.39-1.33.72-2.04.99.37.75.8 1.46 1.29 2.13a19.88 19.88 0 0 0 6.06-3.06c.46-4.69-.79-8.75-3.34-12.36ZM8.84 14.6c-1.18 0-2.15-1.09-2.15-2.42 0-1.34.95-2.43 2.15-2.43 1.21 0 2.18 1.1 2.16 2.43 0 1.33-.95 2.42-2.16 2.42Zm6.32 0c-1.18 0-2.15-1.09-2.15-2.42 0-1.34.95-2.43 2.15-2.43 1.21 0 2.18 1.1 2.16 2.43 0 1.33-.95 2.42-2.16 2.42Z"/></svg>
+        Discordでログイン
+      </button>
+    </div>
+  </div>
+
+  <div class="wrap" id="appRoot" hidden>
+    <header class="app">
+      <div class="app-head-row">
+        <div class="titles">
+          <h1>WorkMate — 受注代行アシスタント</h1>
+          <p class="sub">プロフィールから相性の良い案件を探し、応募文・返信文の<strong>下書き</strong>を用意します。応募・送信はあなた自身が行います。</p>
+        </div>
+        <div class="acct-bar" id="acctBar">
+          <div class="acct-id">
+            <span class="acct-name" id="acctName"></span>
+            <span class="acct-email" id="acctEmail" title="">—</span>
+          </div>
+          <div class="acct-actions">
+            <button type="button" id="openMypage" class="mini-btn">⚙ マイページ</button>
+            <button type="button" id="logoutBtn" class="mini-btn">ログアウト</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ガイド付きプロフィール入力（要件1） -->
+    <section class="panel" aria-labelledby="inputHeading">
+      <div class="panel-head">
+        <h2 id="inputHeading">あなたのプロフィール</h2>
+        <span class="sub" id="profileSub">入力内容はこの端末に保存されます</span>
+        <button type="button" id="editProfile" class="mini-btn" hidden>✎ プロフィールを編集</button>
+      </div>
+
+      <form id="profileForm" class="form-grid" autocomplete="off">
+        <!-- 対象サービス（プラットフォーム・複数選択可） -->
+        <div class="fld fld-wide">
+          <label id="platLabel">対象サービス（複数選択可）</label>
+          <p class="help">案件を探すクラウドソーシングを選んでください。<strong>Upwork は英語でのやり取り</strong>になります。</p>
+          <div class="plat-grid" role="group" aria-labelledby="platLabel" id="platGrid">
+            <label class="plat"><input type="checkbox" name="platform" value="crowdworks" checked><span class="box" aria-hidden="true"></span><span>クラウドワークス</span></label>
+            <label class="plat"><input type="checkbox" name="platform" value="coconala"><span class="box" aria-hidden="true"></span><span>ココナラ</span></label>
+            <label class="plat"><input type="checkbox" name="platform" value="lancers"><span class="box" aria-hidden="true"></span><span>ランサーズ</span></label>
+            <label class="plat disabled" title="Upworkはログイン必須＋bot対策のため現在は取得できません（規約回避はしません）"><input type="checkbox" name="platform" value="upwork" disabled><span class="box" aria-hidden="true"></span><span>Upwork<span class="en">（海外・近日対応）</span></span></label>
+          </div>
+          <div class="plat-overrides" id="platOverrides"></div>
+        </div>
+
+        <!-- 個人/法人 -->
+        <div class="fld fld-wide">
+          <label>登録区分</label>
+          <div class="seg" role="radiogroup" aria-label="登録区分">
+            <label><input type="radio" name="acct" value="individual" checked>個人</label>
+            <label><input type="radio" name="acct" value="corporate">法人</label>
+          </div>
+        </div>
+
+        <!-- 自己紹介 -->
+        <div class="fld">
+          <label for="f_intro">自己紹介</label>
+          <p class="help">あなたの強み・人柄が伝わるように。例：「丁寧なヒアリングと納期厳守を大切にしています。Web制作を中心に5年、個人事業主として活動中です。」</p>
+          <textarea id="f_intro" name="intro" placeholder="例）丁寧なヒアリングと納期厳守を大切にしています。…"></textarea>
+        </div>
+
+        <!-- 経歴・実績 -->
+        <div class="fld">
+          <label for="f_career">経歴・実績</label>
+          <p class="help">これまでの実績・経験年数・代表的な納品物など。例：「WordPressサイト制作30件、LP改善でCVR1.5倍、SEO記事200本以上。」</p>
+          <textarea id="f_career" name="career" placeholder="例）WordPressサイト制作30件、SEO記事200本以上 …"></textarea>
+        </div>
+
+        <!-- 得意分野/スキル（選択式・複数可 ＋ 任意の自由記述） -->
+        <div class="fld fld-wide">
+          <label id="skillsLabel">得意分野 / スキル（複数選択可）</label>
+          <p class="help">よく依頼されるスキルから選んでください（クリックで選択／複数可）。リストにないものは下の「その他」に入力できます。</p>
+          <div class="skill-picker" role="group" aria-labelledby="skillsLabel" id="skillPicker"></div>
+          <div class="skill-other">
+            <label for="f_skills_other" class="skill-other-lbl">その他（自由記述・任意）</label>
+            <input type="text" id="f_skills_other" name="skills_other" placeholder="例）Notion構築, 動画字幕, ○○業界の知識（カンマ区切り）">
+          </div>
+        </div>
+
+        <!-- 希望単価 -->
+        <div class="fld">
+          <label for="f_rate">希望単価（最低ライン）</label>
+          <p class="help">この金額未満の案件は「対象外」として下げて表示します。空欄なら指定なし。</p>
+          <div class="suffix-wrap">
+            <input type="number" id="f_rate" name="rate" min="0" step="100" inputmode="numeric" placeholder="8000">
+            <span class="suffix">円以上</span>
+          </div>
+        </div>
+
+        <!-- お断りしたい案件（NG） -->
+        <div class="fld">
+          <label for="f_ng">お断りしたい案件（NG）</label>
+          <p class="help">受けたくないジャンル・条件。例：「アダルト、ギャンブル、出会い系」（安全上のNGは自動でも除外されます）</p>
+          <input type="text" id="f_ng" name="ng" placeholder="アダルト, ギャンブル, 出会い系">
+        </div>
+
+        <!-- 自由記述（任意） -->
+        <div class="fld fld-wide">
+          <label for="f_free">詳細・自由記述（任意）</label>
+          <p class="help">既存のプロフィール文をそのまま貼り付けてもOK。上の項目に加えて検索に反映します。</p>
+          <textarea id="f_free" name="free" class="tall" placeholder="（任意）既存のプロフィール文や補足をそのまま貼り付け"></textarea>
+        </div>
+
+        <div class="form-foot">
+          <button id="run" type="submit">保存して案件を探す</button>
+          <span class="saved-toast" id="savedToast" role="status">保存しました ✓</span>
+        </div>
+      </form>
+    </section>
+
+    <!-- 全体通知 -->
+    <div id="devnote" class="devnote" hidden></div>
+    <div id="error" class="error" hidden></div>
+
+    <!-- タブ式ライフサイクル・ビュー（検索後／既存の進行中案件があるときに表示） -->
+    <div id="tabview" class="tabview" hidden>
+      <div class="tabs" role="tablist" aria-label="案件のステータス">
+        <button type="button" role="tab" id="tabbtn-recommend" data-tab="recommend" aria-selected="true" aria-controls="tab-recommend">📋 おすすめ案件 <span class="tab-count" id="count-recommend"></span></button>
+        <button type="button" role="tab" id="tabbtn-applied" data-tab="applied" aria-selected="false" aria-controls="tab-applied" tabindex="-1">📨 応募した案件 <span class="tab-count" id="count-applied"></span></button>
+        <button type="button" role="tab" id="tabbtn-done" data-tab="done" aria-selected="false" aria-controls="tab-done" tabindex="-1">✅ 完了 <span class="tab-count" id="count-done"></span></button>
+        <button type="button" role="tab" id="tabbtn-reward" data-tab="reward" aria-selected="false" aria-controls="tab-reward" tabindex="-1">💰 報酬</button>
+      </div>
+
+      <section class="tabpanel" id="tab-recommend" role="tabpanel" aria-labelledby="tabbtn-recommend">
+        <div id="summary" class="summary" hidden>
+          <h2>プロフィールから自動抽出</h2>
+          <div class="sum-row" id="summaryRow"></div>
+        </div>
+        <div id="results"></div>
+      </section>
+
+      <section class="tabpanel" id="tab-applied" role="tabpanel" aria-labelledby="tabbtn-applied" hidden>
+        <div id="appliedBody"></div>
+      </section>
+
+      <section class="tabpanel" id="tab-done" role="tabpanel" aria-labelledby="tabbtn-done" hidden>
+        <div id="doneBody"></div>
+      </section>
+
+      <section class="tabpanel" id="tab-reward" role="tabpanel" aria-labelledby="tabbtn-reward" hidden>
+        <div class="panel-head">
+          <h2>報酬ダッシュボード<span id="dashDevTag" class="dev-tag" hidden>⚠️ オフライン表示</span></h2>
+          <button type="button" id="dashRefresh" class="mini-btn">更新</button>
+        </div>
+        <div id="dashBody">
+          <div class="dash-loading"><span class="spinner sm" aria-hidden="true"></span>読み込み中…</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===== マイページ / 設定（オーバーレイ・ログイン後いつでも開ける） ===== -->
+  <div id="mypageOverlay" class="overlay" hidden>
+    <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="mypageTitle">
+      <div class="panel-head">
+        <h2 id="mypageTitle">マイページ / 設定</h2>
+        <button type="button" id="mypageBack" class="mini-btn">✕ 閉じる</button>
+      </div>
+
+      <div class="acct-detail">
+        <div class="ad-row"><span class="ad-k">表示名</span><span class="ad-v" id="mp_name">—</span></div>
+        <div class="ad-row"><span class="ad-k">メールアドレス</span><span class="ad-v" id="mp_email">—</span></div>
+        <div class="ad-row"><span class="ad-k">Discord連携</span><span class="ad-v" id="mp_discord">—</span></div>
+      </div>
+
+      <form id="dispatchForm" class="form-grid" autocomplete="off" novalidate>
+        <div class="fld">
+          <label for="f_webhook">契約成立の通知先（Discord Webhook URL）</label>
+          <p class="help">「契約成立」を押すと、ここに設定したDiscordチャンネルに通知が飛びます（あなたの担当AIが受け取って着手します）。チャンネル設定 →「連携サービス」→「ウェブフックを作成」で取得したURLを貼ってください。</p>
+          <div style="margin:0 0 6px;"><span id="dispatchState" class="dispatch-state unset">未設定</span></div>
+          <input id="f_webhook" name="webhook_url" type="text" inputmode="url"
+                 placeholder="https://discord.com/api/webhooks/...">
+          <p class="help">セキュリティのため、保存済みのURLは表示されません。変更する場合のみ新しいURLを入力してください（空欄のまま保存すると現在の設定は変わりません）。</p>
+        </div>
+        <div class="fld">
+          <label for="f_channel_label">チャンネルの呼び名（任意）</label>
+          <p class="help">どのチャンネルかを自分で見分けるためのラベルです（例：受注通知）。</p>
+          <input id="f_channel_label" name="channel_label" type="text" placeholder="例）受注通知">
+        </div>
+        <div class="form-foot">
+          <button type="submit" id="saveDispatch" class="auth-submit" style="width:auto;">通知先を保存</button>
+          <span class="saved-toast" id="dispatchToast" role="status">保存しました ✓</span>
+        </div>
+      </form>
+      <p id="dispatchErr" hidden></p>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // ===== session-based auth (cookie-only) =====
+    // Authentication rides the backend's HttpOnly `cw_session` cookie, sent
+    // automatically with every same-origin request (credentials: "same-origin").
+    // The session token is never exposed to JavaScript — not returned in JSON, not
+    // stored in localStorage, never in the URL — so an XSS cannot exfiltrate it.
+    // CSRF is handled by the double-submit `cw_csrf` cookie.
+    var LS_SESSION = "cw_session";
+    var LS_LAST_ACCOUNT = "cw_last_account";   // for account-separation wipe (§2)
+
+    function getSession() {
+      try { return localStorage.getItem(LS_SESSION) || ""; } catch (_) { return ""; }
+    }
+    function setSession(t) {
+      // Cookie-only auth: the session lives ONLY in the HttpOnly cw_session
+      // cookie, never in JS storage. Intentionally a no-op (kept for callers).
+      void t;
+    }
+    function clearSession() {
+      try { localStorage.removeItem(LS_SESSION); } catch (_) {}
+    }
+    // S2: we NO LONGER accept a session token via the URL (?session=). A URL-passed
+    // token leaks via history / referer / server logs, and the Discord callback now
+    // sets an HttpOnly cookie instead. If a ?session= ever appears (e.g. a crafted
+    // link), STRIP it without ever storing/using it — defense, not an entry point.
+    function consumeSessionFromUrl() {
+      try {
+        var sp = new URLSearchParams(location.search);
+        if (!sp.has("session")) return;
+        sp.delete("session");
+        var qs = sp.toString();
+        history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+      } catch (_) {}
+    }
+
+    // apiUrl is kept ONLY for the platform-logo <img> src (an <img> can't send an
+    // Authorization header, so a gated icon path rides the httpOnly cookie). It no
+    // longer appends ?key= — the access-key mechanism is fully replaced by sessions.
+    function apiUrl(path) { return path; }
+
+    // Central authed fetch: rides the HttpOnly cw_session cookie (sent via
+    // credentials); on a 401 from ANY endpoint shows the login screen. We do NOT
+    // read a token from JS or send Authorization: Bearer — the session token is
+    // never exposed to JavaScript, so an XSS cannot exfiltrate it.
+    function authHeaders(extra) {
+      var h = {};
+      if (extra) for (var k in extra) h[k] = extra[k];
+      return h;
+    }
+    // CSRF double-submit: the backend sets a JS-readable `cw_csrf` cookie; every
+    // state-changing request must echo it back as X-CSRF-Token (else 403).
+    function getCsrf() {
+      try { return (document.cookie.match(/(?:^|; )cw_csrf=([^;]+)/) || [])[1] || ""; }
+      catch (_) { return ""; }
+    }
+    function apiFetch(path, opts) {
+      opts = opts || {};
+      opts.headers = authHeaders(opts.headers);
+      var _m = (opts.method || "GET").toUpperCase();
+      if (_m !== "GET" && _m !== "HEAD") {
+        var _c = getCsrf();
+        if (_c) opts.headers["X-CSRF-Token"] = _c;
+      }
+      opts.credentials = "same-origin";   // ride the httpOnly session cookie too
+      return fetch(path, opts).then(function (res) {
+        if (res && res.status === 401) handleUnauthorized();
+        return res;
+      });
+    }
+
+    // ----- constants -----
+    var LS_FORM = "workmate.profileForm.v1";
+    var LS_STATUS = "workmate.jobStatus.v1";
+    var STATUSES = ["候補", "応募完了", "契約成立", "納品中", "納品完了"];
+    // jobs that are "in flight" — surfaced in the 応募した案件 tab.
+    var IN_PROGRESS = ["応募完了", "契約成立", "納品中"];
+    var PLATFORM_LABELS = { crowdworks: "クラウドワークス", coconala: "ココナラ", lancers: "ランサーズ", upwork: "Upwork" };
+    // Curated common Japanese crowdsourcing skills, grouped. The chip picker is the
+    // PRIMARY way to set 得意分野/スキル — selecting from these yields clean skill
+    // keywords (better matching) instead of vague free-text. None of the labels
+    // contain a comma, so the comma-joined skills string round-trips cleanly. The
+    // free-text box ("その他") covers anything not listed (secondary path).
+    var SKILL_GROUPS = [
+      { label: "Web・開発", skills: ["WordPress", "HTML/CSS", "JavaScript", "PHP", "Python", "Web制作", "LP制作", "EC構築(Shopify等)", "アプリ開発", "システム開発", "ノーコード(STUDIO/Bubble)"] },
+      { label: "デザイン", skills: ["ロゴ制作", "バナー制作", "Webデザイン", "UI/UXデザイン", "チラシ/DTP", "Illustrator", "Photoshop", "Figma", "画像加工"] },
+      { label: "ライティング", skills: ["記事作成", "SEOライティング", "取材・インタビュー", "コピーライティング", "校正・リライト"] },
+      { label: "動画・音声", skills: ["動画編集", "YouTube編集", "アニメーション制作", "ナレーション", "音声編集"] },
+      { label: "マーケ・SNS", skills: ["SEO対策", "SNS運用", "Web広告運用", "マーケティング戦略", "データ分析"] },
+      { label: "データ・事務", skills: ["データ入力", "Excel・スプレッドシート", "リサーチ", "スクレイピング", "文字起こし", "経理・事務"] },
+      { label: "翻訳・語学", skills: ["翻訳(英語)", "翻訳(中国語)", "通訳"] }
+    ];
+    // Per-service overrides surface only when 2+ services are selected (a per-
+    // service profile only has MEANING when there are multiple services to differ
+    // between). This keeps the common single-service default view perfectly clean.
+    var OVERRIDE_MIN_SERVICES = 2;
+    var TAB_NAMES = ["recommend", "applied", "done", "reward"];
+    // lifecycle: which action a card offers next, per the spec
+    //   候補 → 応募完了にする / 応募完了 → 契約成立 / 契約成立 → 納品完了
+    //   (納品中 is in the status enum and rendered as a badge if the backend
+    //    returns it; from 納品中 the next step is 納品完了.)
+    var NEXT = {
+      "候補":     { to: "応募完了", label: "応募完了にする",       cls: "" },
+      "応募完了": { to: "契約成立", label: "契約成立",             cls: "done" },
+      "契約成立": { to: "納品完了", label: "納品完了として送付",   cls: "done" },
+      "納品中":   { to: "納品完了", label: "納品完了として送付",   cls: "done" }
+    };
+
+    // ----- DOM refs -----
+    var $ = function (id) { return document.getElementById(id); };
+    var els = {
+      form: $("profileForm"), run: $("run"), savedToast: $("savedToast"),
+      editProfile: $("editProfile"), profileSub: $("profileSub"),
+      f_intro: $("f_intro"), f_career: $("f_career"),
+      skillPicker: $("skillPicker"), f_skills_other: $("f_skills_other"),
+      f_rate: $("f_rate"), f_ng: $("f_ng"), f_free: $("f_free"),
+      devnote: $("devnote"), error: $("error"),
+      summary: $("summary"), summaryRow: $("summaryRow"),
+      results: $("results"),
+      platGrid: $("platGrid"), platOverrides: $("platOverrides"),
+      tabview: $("tabview"), appliedBody: $("appliedBody"), doneBody: $("doneBody"),
+      dashBody: $("dashBody"), dashRefresh: $("dashRefresh"), dashDevTag: $("dashDevTag"),
+      // account / auth layer
+      bootLoading: $("bootLoading"), authScreen: $("authScreen"), appRoot: $("appRoot"),
+      authErr: $("authErr"), loginForm: $("loginForm"), registerForm: $("registerForm"),
+      loginSubmit: $("loginSubmit"), registerSubmit: $("registerSubmit"),
+      authtabLogin: $("authtab-login"), authtabRegister: $("authtab-register"),
+      discordBtn: $("discordBtn"),
+      acctName: $("acctName"), acctEmail: $("acctEmail"),
+      openMypage: $("openMypage"), logoutBtn: $("logoutBtn"),
+      mypageOverlay: $("mypageOverlay"), mypageBack: $("mypageBack"),
+      mp_name: $("mp_name"), mp_email: $("mp_email"), mp_discord: $("mp_discord"),
+      dispatchForm: $("dispatchForm"), f_webhook: $("f_webhook"),
+      f_channel_label: $("f_channel_label"), saveDispatch: $("saveDispatch"),
+      dispatchToast: $("dispatchToast"), dispatchState: $("dispatchState"),
+      dispatchErr: $("dispatchErr")
+    };
+
+    // ----- session state -----
+    var STATE = {
+      jobs: [],                 // last rendered search jobs (matches+excluded) — index for pipeline tabs
+      profileText: "",          // profile_text used for the last search (for on-demand /api/draft)
+      jobStatus: loadStatusMap(),
+      dashboard: null,          // last dashboard payload (real or local fallback)
+      activeTab: "recommend",
+      pipelineEntered: false,   // has the tabbed view been revealed yet
+      // per-service profile overrides: { platform: "free-text" }. Source of truth
+      // for the override textareas; persisted via the SAME form mechanism as the
+      // main profile (localStorage LS_FORM). Empty/absent => shared profile is used.
+      overrides: {},
+      account: null,            // the logged-in account (public projection from /api/auth/me)
+      appInited: false          // has the cockpit been initialized this page-load
+    };
+
+    // ----- helpers -----
+    function esc(v) {
+      return String(v == null ? "" : v)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function el(tag, attrs, children) {
+      var n = document.createElement(tag);
+      if (attrs) for (var k in attrs) {
+        if (k === "class") n.className = attrs[k];
+        else if (k === "text") n.textContent = attrs[k];
+        else if (attrs[k] != null) n.setAttribute(k, attrs[k]);
+      }
+      if (children) (Array.isArray(children) ? children : [children])
+        .forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+      return n;
+    }
+    function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+    function yen(n) { return "¥" + (Number(n) || 0).toLocaleString("ja-JP"); }
+    function num(v) {
+      var m = String(v == null ? "" : v).replace(/,/g, "").match(/\d+/g);
+      return m ? Math.max.apply(null, m.map(Number)) : 0;
+    }
+    function badgeClass(job) {
+      if (!job.eligible) return "no";
+      var s = Number(job.score) || 0;
+      if (s >= 90) return "good";
+      if (s >= 60) return "mid";
+      return "low";
+    }
+    // per-platform source accent (presentation only): a known platform maps to a
+    // CSS modifier (.job.plat-*/.plat-chip-*); anything unknown → "" (no accent).
+    function platformClass(platform) {
+      var p = String(platform == null ? "" : platform).toLowerCase();
+      return (p === "crowdworks" || p === "coconala" || p === "lancers" || p === "upwork") ? p : "";
+    }
+    function jobPlatClass(platform) {
+      var pc = platformClass(platform);
+      return pc ? " plat-" + pc : "";
+    }
+    // small tinted pill carrying the service name in its brand color (used as the
+    // サービス value in the meta row). Same label as before — no info is lost.
+    function platformChip(platform) {
+      var pc = platformClass(platform);
+      var label = PLATFORM_LABELS[platform] || String(platform == null ? "" : platform);
+      return el("span", { class: "plat-chip" + (pc ? " plat-chip-" + pc : "") }, label);
+    }
+    // top-left card logo tile: the platform's REAL logo in a clean rounded white
+    // tile (wide tile for the クラウドワークス wordmark so it stays legible; square
+    // tile for the square-ish coconala/lancers marks). Unknown/blank platform →
+    // null (no tile, card renders unchanged). An <img> can't send an Authorization
+    // header, so if the icon path is gated it rides the httpOnly session cookie
+    // (same-origin). apiUrl() is now identity (the ?key= mechanism is gone). If an
+    // icon 404s, the <img> hides itself (onerror) so the card degrades gracefully
+    // — no broken-image glyph.
+    function platformBadge(platform) {
+      var pc = platformClass(platform);
+      if (!pc) return null;
+      var label = PLATFORM_LABELS[pc] || pc;
+      var img = el("img", {
+        src: apiUrl("/static/icons/" + pc + ".png"),
+        alt: label, loading: "lazy", decoding: "async"
+      });
+      img.addEventListener("error", function () {
+        if (img.parentNode) img.parentNode.style.display = "none";
+      });
+      return el("span", {
+        class: "plat-logo" + (pc === "crowdworks" ? " wide" : ""),
+        title: label, "aria-label": label, role: "img"
+      }, img);
+    }
+
+    // ----- clipboard copy (navigator.clipboard + legacy textarea fallback) -----
+    function flashCopyState(btn, cls, label) {
+      if (!btn) return;
+      var orig = btn.getAttribute("data-label") || btn.textContent;
+      btn.classList.remove("copied", "failed");
+      if (cls) btn.classList.add(cls);
+      btn.textContent = label;
+      setTimeout(function () {
+        btn.classList.remove("copied", "failed");
+        btn.textContent = orig;
+      }, 1600);
+    }
+    function legacyCopy(text, btn) {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "absolute";
+        ta.style.left = "-9999px";
+        ta.style.top = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) flashCopyState(btn, "copied", "コピーしました ✓");
+        else flashCopyState(btn, "failed", "コピーできませんでした");
+      } catch (_) {
+        flashCopyState(btn, "failed", "コピーできませんでした");
+      }
+    }
+    function copyText(text, btn) {
+      text = String(text == null ? "" : text);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          function () { flashCopyState(btn, "copied", "コピーしました ✓"); },
+          function () { legacyCopy(text, btn); }
+        );
+      } else {
+        legacyCopy(text, btn);
+      }
+    }
+    function copyButton(label, getText) {
+      var b = el("button", { type: "button", class: "copy-btn", "data-label": label }, label);
+      b.addEventListener("click", function () { copyText(getText(), b); });
+      return b;
+    }
+
+    // ----- localStorage (best-effort; never throws) -----
+    // jobStatus value is EITHER a legacy status string OR an object
+    // { status, applied_at }. All reads go through the normalizers below.
+    function loadStatusMap() {
+      var raw;
+      try { raw = JSON.parse(localStorage.getItem(LS_STATUS) || "{}") || {}; }
+      catch (_) { return {}; }
+      // migrate the legacy status name 決定 -> 契約成立 in place (string or object).
+      for (var id in raw) {
+        var v = raw[id];
+        if (v === "決定") raw[id] = "契約成立";
+        else if (v && typeof v === "object" && v.status === "決定") v.status = "契約成立";
+      }
+      return raw;
+    }
+    function saveStatusMap() {
+      try { localStorage.setItem(LS_STATUS, JSON.stringify(STATE.jobStatus)); } catch (_) {}
+    }
+    function entryOf(jobId) {
+      var v = STATE.jobStatus[jobId];
+      if (v == null) return null;
+      if (typeof v === "string") return { status: v };
+      if (typeof v === "object") return v;
+      return null;
+    }
+    function statusOf(jobId) {
+      var e = entryOf(jobId);
+      var s = e && e.status;
+      return STATUSES.indexOf(s) >= 0 ? s : "候補";
+    }
+    function appliedAtOf(jobId) {
+      var e = entryOf(jobId);
+      return (e && (e.applied_at || e.appliedAt)) || null;
+    }
+    function setLocalStatus(jobId, status, extra) {
+      var e = entryOf(jobId) || {};
+      e.status = status;
+      if (extra) for (var k in extra) { if (extra[k] != null) e[k] = extra[k]; }
+      STATE.jobStatus[jobId] = e;
+      saveStatusMap();
+    }
+    function saveForm() {
+      try {
+        localStorage.setItem(LS_FORM, JSON.stringify(readForm()));
+      } catch (_) {}
+    }
+    function restoreForm() {
+      var data;
+      try { data = JSON.parse(localStorage.getItem(LS_FORM) || "null"); } catch (_) { data = null; }
+      if (!data) return;
+      if (data.acct === "corporate") {
+        var r = els.form.querySelector('input[name="acct"][value="corporate"]');
+        if (r) r.checked = true;
+      }
+      // restore platform multi-select (only when a saved selection exists, so
+      // the HTML default — クラウドワークス — stays for first-time visitors).
+      if (Array.isArray(data.platforms)) {
+        [].forEach.call(els.form.querySelectorAll('input[name="platform"]'), function (c) {
+          c.checked = data.platforms.indexOf(c.value) >= 0;
+        });
+      }
+      els.f_intro.value = data.intro || "";
+      els.f_career.value = data.career || "";
+      applySkills(data.skills || "");   // re-select matching chips; leftovers → 自由記述
+      els.f_rate.value = (data.rate != null ? data.rate : "");
+      els.f_ng.value = data.ng || "";
+      els.f_free.value = data.free || "";
+      // restore per-service overrides (source of truth = STATE.overrides)
+      STATE.overrides = (data.overrides && typeof data.overrides === "object") ? data.overrides : {};
+    }
+    function readForm() {
+      var acctEl = els.form.querySelector('input[name="acct"]:checked');
+      var platforms = [].slice.call(
+        els.form.querySelectorAll('input[name="platform"]:checked')
+      ).map(function (c) { return c.value; });
+      return {
+        acct: acctEl ? acctEl.value : "individual",
+        platforms: platforms,
+        intro: els.f_intro.value.trim(),
+        career: els.f_career.value.trim(),
+        skills: collectSkills(),
+        rate: els.f_rate.value.trim(),
+        ng: els.f_ng.value.trim(),
+        free: els.f_free.value.trim(),
+        // persisted via the same localStorage form payload as everything above
+        overrides: STATE.overrides
+      };
+    }
+
+    // ----- skill picker (得意分野/スキル・選択式・複数可) -----
+    // Build the grouped chip checkboxes once into #skillPicker. Each chip is a
+    // real <input type="checkbox" name="skill"> so it is keyboard-accessible and
+    // the form-level change listener auto-persists it (same mechanism as the
+    // platform picker). The picker is the PRIMARY input; #f_skills_other is the
+    // optional free-text long-tail.
+    function renderSkillPicker() {
+      var host = els.skillPicker;
+      if (!host || host.getAttribute("data-built") === "1") return;
+      SKILL_GROUPS.forEach(function (g) {
+        var chips = el("div", { class: "skill-chips" });
+        g.skills.forEach(function (name) {
+          var input = el("input", { type: "checkbox", name: "skill", value: name });
+          chips.appendChild(el("label", { class: "skill-chip" }, [input, document.createTextNode(name)]));
+        });
+        host.appendChild(el("div", { class: "skill-group" }, [
+          el("div", { class: "sg-label" }, g.label),
+          chips
+        ]));
+      });
+      host.setAttribute("data-built", "1");
+    }
+    function skillInputs() {
+      return els.skillPicker
+        ? [].slice.call(els.skillPicker.querySelectorAll('input[name="skill"]'))
+        : [];
+    }
+    // The effective `skills` value = selected chip labels + free-text items,
+    // de-duplicated (case-insensitive), comma-joined → a clean keyword string the
+    // backend scorer keyword-extracts exactly as before (contract unchanged).
+    function collectSkills() {
+      var picked = skillInputs().filter(function (c) { return c.checked; })
+        .map(function (c) { return c.value; });
+      var other = (els.f_skills_other && els.f_skills_other.value || "").trim();
+      var extra = other
+        ? other.split(",").map(function (s) { return s.trim(); }).filter(Boolean)
+        : [];
+      var seen = {}, out = [];
+      picked.concat(extra).forEach(function (s) {
+        var key = s.toLowerCase();
+        if (s && !seen[key]) { seen[key] = 1; out.push(s); }
+      });
+      return out.join(", ");
+    }
+    // Re-select chips that match a saved comma-string; anything not a known chip
+    // flows back into the free-text box (so nothing the user typed is ever lost).
+    function applySkills(value) {
+      var byVal = {};
+      skillInputs().forEach(function (c) { byVal[c.value.toLowerCase()] = c; c.checked = false; });
+      var leftover = [];
+      String(value == null ? "" : value).split(",").map(function (s) { return s.trim(); })
+        .filter(Boolean).forEach(function (s) {
+          var c = byVal[s.toLowerCase()];
+          if (c) c.checked = true;
+          else leftover.push(s);
+        });
+      if (els.f_skills_other) els.f_skills_other.value = leftover.join(", ");
+    }
+
+    // ----- per-service profile override UI (optional, collapsed) -----
+    // Render one collapsed override block per SELECTED service, but ONLY when 2+
+    // services are selected (a per-service profile is meaningless with one). The
+    // single-service default view therefore gets ZERO extra elements (clean).
+    function renderPlatformOverrides() {
+      var container = els.platOverrides;
+      if (!container) return;
+      clear(container);
+      var selected = [].slice.call(
+        els.form.querySelectorAll('input[name="platform"]:checked')
+      ).map(function (c) { return c.value; });
+
+      if (selected.length < OVERRIDE_MIN_SERVICES) return;  // clean default view
+
+      container.appendChild(el("p", { class: "ov-intro" },
+        "サービスごとに内容を変えたい場合は、下から個別に上書きできます（任意・空欄なら共通のプロフィールを使用）。"));
+
+      selected.forEach(function (p) {
+        var label = PLATFORM_LABELS[p] || p;
+        var val = String(STATE.overrides[p] || "");
+        var det = el("details", { class: "plat-override" + (val.trim() ? " filled" : "") });
+        det.setAttribute("data-platform", p);
+        var sum = el("summary", null, [
+          el("span", { class: "chev" }, "▶"),
+          document.createTextNode("「" + label + "」専用に内容を変える（任意）"),
+          el("span", { class: "ov-on" }, "設定中 ✓")
+        ]);
+        var ta = el("textarea", {
+          placeholder: "（任意）このサービス向けの自己紹介・経歴・得意分野などを入力。空欄なら上の共通プロフィールを使います。"
+        });
+        ta.value = val;
+        ta.addEventListener("input", function () {
+          var t = ta.value;
+          if (t.trim()) { STATE.overrides[p] = t; det.classList.add("filled"); }
+          else { delete STATE.overrides[p]; det.classList.remove("filled"); }
+          // persistence rides the form-level "input" listener (bubbles to #profileForm)
+        });
+        var body = el("div", { class: "ov-body" }, [
+          el("p", { class: "ov-help" },
+            "ここに入力すると、このサービスの案件は「この内容」で絞り込みます（希望単価・NGは共通設定を引き継ぎます）。"),
+          ta
+        ]);
+        det.appendChild(sum);
+        det.appendChild(body);
+        container.appendChild(det);
+      });
+    }
+
+    // ----- compile the guided form into a single profile_text (labelled) -----
+    // The backend (app/scorer.derive_profile_tags) keyword-extracts skills, an
+    // explicit rate floor (単価/円以上), and NG cues from this text. We format
+    // the rate as "N円以上" so it is detected as a floor. Contract to /api/run
+    // stays {profile_text, mode}.
+    function compileProfileText(f) {
+      var parts = [];
+      parts.push("【登録区分】" + (f.acct === "corporate" ? "法人" : "個人"));
+      if (f.intro) parts.push("【自己紹介】\n" + f.intro);
+      if (f.career) parts.push("【経歴・実績】\n" + f.career);
+      if (f.skills) parts.push("【得意分野・スキル】" + f.skills);
+      if (f.rate && Number(f.rate) > 0) {
+        parts.push("【希望単価】" + Number(f.rate).toLocaleString("ja-JP") + "円以上");
+      }
+      if (f.ng) parts.push("【お断りしたい案件】" + f.ng);
+      if (f.free) parts.push("【詳細・自由記述】\n" + f.free);
+      return parts.join("\n\n");
+    }
+
+    // ----- tabbed view control -----
+    function showTabView() {
+      STATE.pipelineEntered = true;
+      if (els.tabview) els.tabview.hidden = false;
+    }
+    function activateTab(name) {
+      if (TAB_NAMES.indexOf(name) < 0) name = "recommend";
+      STATE.activeTab = name;
+      TAB_NAMES.forEach(function (n) {
+        var btn = $("tabbtn-" + n), panel = $("tab-" + n), on = (n === name);
+        if (btn) { btn.setAttribute("aria-selected", on ? "true" : "false"); btn.tabIndex = on ? 0 : -1; }
+        if (panel) panel.hidden = !on;
+      });
+    }
+    function setTabCount(name, n) {
+      var s = $("count-" + name);
+      if (s) s.textContent = (Number(n) > 0) ? String(n) : "";
+    }
+    // Reveal the tabbed view on initial load for a RETURNING user who already has
+    // pipeline jobs (so they land on their work without re-running a 90s search).
+    function maybeRevealOnInit(appliedCount, doneCount) {
+      if (STATE.pipelineEntered) return;
+      if (appliedCount > 0 || doneCount > 0) {
+        showTabView();
+        collapseProfileForm();
+        activateTab(appliedCount > 0 ? "applied" : "done");
+      }
+    }
+
+    // ----- UI state -----
+    function setLoading(on) {
+      els.run.disabled = on;
+      clear(els.run);
+      if (on) {
+        els.run.appendChild(el("span", { class: "spinner", "aria-hidden": "true" }));
+        els.run.appendChild(document.createTextNode("検索中…"));
+      } else {
+        els.run.appendChild(document.createTextNode("保存して案件を探す"));
+      }
+    }
+    // honest, reassuring loading state shown in the results area while /api/run
+    // runs. The first (cold) search crawls keywords across every service over
+    // multiple pages, so it can legitimately take ~1–2 minutes; subsequent runs
+    // are near-instant from cache. A live elapsed-seconds counter + staged hint
+    // make it clearly feel "working", not "stuck" (the principal's ぐるぐる pain).
+    var __searchTimer = null;
+    function stopSearching() {
+      if (__searchTimer) { clearInterval(__searchTimer); __searchTimer = null; }
+    }
+    // purely-visual placeholder card shown while a cold search runs; removed by the
+    // clear(els.results) that renderResult / the error path always perform.
+    function skBar(w, h, mt) {
+      var b = el("div", { class: "sk" });
+      b.style.width = w; b.style.height = h + "px"; if (mt) b.style.marginTop = mt + "px";
+      return b;
+    }
+    function buildSkeletonCard() {
+      return el("article", { class: "job skel", "aria-hidden": "true" }, [
+        skBar("58%", 18, 0), skBar("38%", 12, 12),
+        skBar("92%", 12, 16), skBar("72%", 12, 8), skBar("34%", 34, 18)
+      ]);
+    }
+    function showSearching() {
+      stopSearching();
+      clear(els.results);
+      var elapsedEl = el("span", { class: "searching-elapsed", "aria-hidden": "true" }, "0秒");
+      var stageEl = el("p", { class: "searching-stage" }, [
+        el("span", { class: "spinner sm", "aria-hidden": "true" }),
+        document.createTextNode("関連キーワードで案件を集めています…")
+      ]);
+      els.results.appendChild(
+        el("div", { class: "empty-state searching" }, [
+          el("p", { class: "searching-line" }, [
+            el("span", { class: "spinner sm", "aria-hidden": "true" }),
+            document.createTextNode("関連案件を探しています…"),
+            elapsedEl
+          ]),
+          stageEl
+        ])
+      );
+      // skeleton cards beneath the status line so the (desktop) grid visibly fills
+      for (var __sk = 0; __sk < 3; __sk++) els.results.appendChild(buildSkeletonCard());
+      var t0 = Date.now();
+      __searchTimer = setInterval(function () {
+        var s = Math.floor((Date.now() - t0) / 1000);
+        elapsedEl.textContent = s + "秒経過";
+        var stage;
+        if (s >= 80) stage = "もうすぐ完了します。最終チェック中…";
+        else if (s >= 45) stage = "各サービスを横断して相性をスコアリングしています…";
+        else if (s >= 18) stage = "複数ページを巡回して関連案件を集めています…";
+        else stage = "関連キーワードで案件を集めています…";
+        // keep the spinner node, replace only the trailing text label
+        if (stageEl.lastChild && stageEl.lastChild.nodeType === 3) {
+          stageEl.lastChild.nodeValue = stage;
+        }
+      }, 1000);
+    }
+    // honest fetch-failure message + a retry button. NEVER substitutes fake jobs
+    // and NEVER overrides the profile/rate the user entered — retry re-reads the
+    // current form and re-runs the real /api/run.
+    function showFetchError(detail) {
+      clear(els.error);
+      els.error.appendChild(el("b", null, "案件を取得できませんでした"));
+      els.error.appendChild(el("p", { class: "err-msg" },
+        "回線の状況を確認し、少し時間をおいてから、もう一度下のボタンを押してください。"));
+      if (detail) els.error.appendChild(el("p", { class: "err-detail" }, String(detail)));
+      var retry = el("button", { type: "button", class: "mini-btn retry-btn" }, "もう一度探す");
+      retry.addEventListener("click", function () { runPipeline(); });
+      els.error.appendChild(retry);
+      els.error.hidden = false;
+      if (els.error.scrollIntoView) {
+        requestAnimationFrame(function () {
+          els.error.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      }
+    }
+    // make the page visibly move to the results region (req: "page must respond")
+    function focusResults() {
+      var target = (els.tabview && !els.tabview.hidden) ? els.tabview : els.results;
+      if (target && target.scrollIntoView) {
+        requestAnimationFrame(function () {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+    }
+    // collapse the long profile form into a compact "edit" affordance after a
+    // successful search, so the results are clearly the new focus.
+    function collapseProfileForm() {
+      if (els.form) els.form.hidden = true;
+      if (els.profileSub) els.profileSub.hidden = true;
+      if (els.editProfile) els.editProfile.hidden = false;
+    }
+    function expandProfileForm(scrollToForm) {
+      if (els.form) els.form.hidden = false;
+      if (els.profileSub) els.profileSub.hidden = false;
+      if (els.editProfile) els.editProfile.hidden = true;
+      if (scrollToForm && els.form && els.form.scrollIntoView) {
+        requestAnimationFrame(function () {
+          els.form.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+    }
+    function flashSaved() {
+      els.savedToast.classList.add("show");
+      setTimeout(function () { els.savedToast.classList.remove("show"); }, 1600);
+    }
+    function showError(title, detail) {
+      clear(els.error);
+      els.error.appendChild(el("b", null, title));
+      if (detail) els.error.appendChild(document.createTextNode(detail));
+      els.error.hidden = false;
+    }
+    function hideError() { els.error.hidden = true; }
+    function showDevNote(msg) {
+      if (!msg) { els.devnote.hidden = true; return; }
+      els.devnote.textContent = msg;
+      els.devnote.hidden = false;
+    }
+
+    // ----- render: profile summary chips -----
+    function renderSummary(profile) {
+      clear(els.summaryRow);
+      if (!profile) { els.summary.hidden = true; return; }
+      var skills = Array.isArray(profile.derived_skills) ? profile.derived_skills : [];
+      var ng = Array.isArray(profile.derived_ng_words) ? profile.derived_ng_words : [];
+      var rate = Number(profile.derived_rate_min) || 0;
+
+      var gSkills = el("div", { class: "sum-group" }, [el("span", { class: "lbl" }, "得意分野")]);
+      if (skills.length) skills.forEach(function (s) { gSkills.appendChild(el("span", { class: "tag" }, String(s))); });
+      else gSkills.appendChild(el("span", { class: "tag empty" }, "—"));
+      els.summaryRow.appendChild(gSkills);
+
+      var rateText = rate > 0 ? ("¥" + rate.toLocaleString("ja-JP") + " 以上") : "指定なし";
+      els.summaryRow.appendChild(
+        el("div", { class: "sum-group" }, [
+          el("span", { class: "lbl" }, "希望単価"),
+          el("span", { class: "tag rate" }, rateText)
+        ])
+      );
+
+      var gNg = el("div", { class: "sum-group" }, [el("span", { class: "lbl" }, "NG語")]);
+      if (ng.length) ng.forEach(function (w) { gNg.appendChild(el("span", { class: "tag ng" }, String(w))); });
+      else gNg.appendChild(el("span", { class: "tag empty" }, "なし"));
+      els.summaryRow.appendChild(gNg);
+
+      els.summary.hidden = false;
+    }
+
+    // ----- render: one draft (display-only, NO submit) + one-click copy -----
+    function renderDraft(d) {
+      var bodyText = String(d.body == null ? "" : d.body);
+      var head = el("div", { class: "draft-head" }, [
+        el("span", { class: "draft-type" }, String(d.type || "draft"))
+      ]);
+      if (d.id) head.appendChild(el("span", { class: "draft-id" }, String(d.id)));
+      var pre = el("pre"); pre.textContent = bodyText;
+      var actions = el("div", { class: "draft-actions" }, [
+        copyButton("📋 下書きをコピー", function () { return bodyText; })
+      ]);
+      return el("article", { class: "draft" }, [head, pre, actions]);
+    }
+
+    // ----- per-job status lifecycle -----
+    function statusBadge(status) {
+      return el("span", { class: "sbadge st-" + status }, status);
+    }
+    // build job_content for the /api/job-status POST body (no secrets)
+    function jobContent(job) {
+      var bits = [];
+      if (job.title) bits.push(String(job.title));
+      if (job.client) bits.push("クライアント: " + job.client);
+      if (job.budget) bits.push("予算: " + job.budget);
+      if (job.deadline) bits.push("納期: " + job.deadline);
+      var ms = Array.isArray(job.matched_skills) ? job.matched_skills : [];
+      if (ms.length) bits.push("一致スキル: " + ms.join(", "));
+      return bits.join(" ｜ ");
+    }
+
+    // ctx: "recommend" (おすすめ tab — only offers the first apply step) or
+    //      "pipeline" (応募した案件 / 完了 tabs — full lifecycle progression).
+    function buildStatusControls(job, wrap, ctx) {
+      clear(wrap);
+      var cur = statusOf(job.id);
+      // pipeline tabs already show the status chip in the card header — don't repeat
+      // it here (avoid a duplicate status chip). おすすめ cards have no header status chip.
+      if (ctx !== "pipeline") wrap.appendChild(statusBadge(cur));
+      // On おすすめ cards, once applied, point the user at the 応募した案件 tab
+      // instead of duplicating the contract/deliver buttons here.
+      if (ctx === "recommend" && cur !== "候補") {
+        wrap.appendChild(el("span", { class: "status-done-note" }, "✓ 応募済み —「応募した案件」タブで進捗を管理"));
+        return;
+      }
+      var next = NEXT[cur];
+      if (next) {
+        var btn = el("button", {
+          type: "button",
+          class: "status-btn" + (next.cls ? " " + next.cls : "")
+        }, next.label);
+        btn.addEventListener("click", function () { changeStatus(job, next.to, btn, wrap, ctx); });
+        wrap.appendChild(btn);
+      } else {
+        wrap.appendChild(el("span", { class: "status-done-note" }, "✓ 完了"));
+      }
+    }
+
+    // real path: POST /api/job-status; DEV fallback marks locally so rendering
+    // can be verified when the endpoint is not yet up.
+    function changeStatus(job, toStatus, btn, wrap, ctx) {
+      // 契約成立 dispatches REAL work to the agent (backend fires the Discord
+      // webhook), so it must not misfire — require one explicit confirmation.
+      if (toStatus === "契約成立") {
+        if (!window.confirm("この案件を「契約成立」にします。担当エージェントに着手依頼が送られます。よろしいですか？")) return;
+      }
+
+      btn.disabled = true;
+      var origText = btn.textContent;
+      clear(btn);
+      btn.appendChild(el("span", { class: "spinner sm", "aria-hidden": "true" }));
+      btn.appendChild(document.createTextNode("更新中…"));
+
+      // record/carry the applied timestamp so aging in 応募した案件 is accurate.
+      var appliedAt = appliedAtOf(job.id) || job.applied_at || null;
+      if (toStatus === "応募完了" && !appliedAt) appliedAt = new Date().toISOString();
+
+      var body = {
+        job_id: job.id,
+        status: toStatus,
+        title: job.title || "",
+        budget_value: (typeof job.budget_value === "number") ? job.budget_value : num(job.budget),
+        platform: job.platform || "crowdworks",
+        job_content: jobContent(job),
+        // Full job context so 契約成立 dispatch hands the担当 everything it needs to
+        // actually start the work (was empty -> the assistant could not tell what to build).
+        url: job.apply_url || job.url || "",
+        client: job.client || "",
+        budget: job.budget || "",
+        deadline: job.deadline || ""
+      };
+      if (appliedAt) body.applied_at = appliedAt;
+
+      apiFetch("/api/job-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(body)
+      }).then(function (res) {
+        return res.text().then(function (t) {
+          var data = null;
+          try { data = t ? JSON.parse(t) : null; } catch (_) {}
+          if (!res.ok || (data && data.ok === false)) {
+            throw new Error((data && data.error) || ("HTTP " + res.status));
+          }
+          return data;
+        });
+      }).then(function (data) {
+        // SUCCESS ONLY: the server persisted the status. Never mark progress
+        // locally on a failed POST — a real 4xx/5xx surfaces as an error below.
+        setLocalStatus(job.id, toStatus, { applied_at: appliedAt });
+        buildStatusControls(job, wrap, ctx);   // re-render badge + next button
+        loadDashboard();                        // refresh dashboard + pipeline tabs
+        // 契約成立: the status is saved, but the channel hand-off is a separate fire.
+        // If it did NOT reach (failed/blocked) or no channel is set (skipped), tell
+        // the member explicitly — never let a missed notify look like full success.
+        var d = data && data.dispatch;
+        if (d && d !== "sent") {
+          var msg = (d === "skipped")
+            ? "契約成立を記録しました。ただし通知先（Discord Webhook）が未設定のため、担当への自動通知は送られていません。マイページで設定できます。"
+            : "契約成立を記録しました。ただし担当への通知の送信に失敗しました。マイページの Webhook 設定をご確認のうえ、もう一度お試しください。";
+          var w = wrap.querySelector(".status-err");
+          if (!w) { w = el("span", { class: "status-err" }); wrap.appendChild(w); }
+          w.textContent = "⚠️ " + msg;
+        }
+      }).catch(function (err) {
+        btn.disabled = false;
+        clear(btn); btn.appendChild(document.createTextNode(origText));
+        var e = wrap.querySelector(".status-err");
+        if (!e) { e = el("span", { class: "status-err" }); wrap.appendChild(e); }
+        e.textContent = "更新に失敗しました: " + (err && err.message ? err.message : String(err));
+      });
+    }
+
+    // ----- render: one おすすめ job card -----
+    function renderJob(job) {
+      var card = el("article", { class: "job" + jobPlatClass(job.platform) + (job.eligible ? "" : " ineligible") });
+      card.setAttribute("data-jobid", String(job.id || ""));
+
+      var badge = el("span", { class: "badge " + badgeClass(job) }, [
+        el("span", { class: "score" }, "★ " + (Number(job.score) || 0)),
+        document.createTextNode(" · " + String(job.winnability || (job.eligible ? "—" : "対象外")))
+      ]);
+      var titleBox = el("div", { style: "flex:1 1 60%; min-width:0;" }, [
+        el("h3", null, String(job.title || "(無題)")),
+        el("p", { class: "client" }, "クライアント: " + String(job.client || "—"))
+      ]);
+      var pBadge = platformBadge(job.platform);
+      card.appendChild(el("div", { class: "job-top" }, pBadge ? [pBadge, titleBox, badge] : [titleBox, badge]));
+
+      var meta = el("div", { class: "meta" });
+      if (job.platform) {
+        meta.appendChild(el("span", null, [el("span", { class: "k" }, "サービス"), platformChip(job.platform)]));
+      }
+      meta.appendChild(el("span", null, [el("span", { class: "k" }, "予算"), document.createTextNode(String(job.budget || "—"))]));
+      meta.appendChild(el("span", null, [el("span", { class: "k" }, "納期"), document.createTextNode(String(job.deadline || "—"))]));
+      meta.appendChild(el("span", null, [
+        el("span", { class: "k" }, "応募可否"),
+        document.createTextNode(job.eligible ? "応募可" : "対象外")
+      ]));
+      card.appendChild(meta);
+
+      // 対象外カードのみ：なぜ対象外かを正直に表示（メインのおすすめには付かない）
+      if (job.exclude_reason) {
+        card.appendChild(el("p", { class: "exclude-reason" }, "対象外の理由: " + String(job.exclude_reason)));
+      }
+
+      var ms = Array.isArray(job.matched_skills) ? job.matched_skills : [];
+      if (ms.length) {
+        var sk = el("div", { class: "skills" }, [el("span", { class: "lbl" }, "一致スキル")]);
+        ms.forEach(function (s) { sk.appendChild(el("span", { class: "tag" }, String(s))); });
+        card.appendChild(sk);
+      }
+
+      // apply button — opens apply_url only; NO submit/auto-apply. Only render an
+      // http(s) URL as a link (never a javascript:/data: scheme).
+      if (/^https?:\/\//i.test(String(job.apply_url || ""))) {
+        card.appendChild(
+          el("div", { class: "apply" }, [
+            el("a", {
+              class: "apply-link", href: String(job.apply_url),
+              target: "_blank", rel: "noopener noreferrer"
+            }, "▶ 応募ページを開く")
+          ])
+        );
+      }
+
+      // per-job status lifecycle (要件2) — eligible jobs only.
+      if (job.eligible) {
+        var statusWrap = el("div", { class: "status-row" });
+        buildStatusControls(job, statusWrap, "recommend");
+        card.appendChild(statusWrap);
+      }
+
+      // on-demand AI draft: ONE tailored proposal generated per click for ANY
+      // job (not just the top few). The button stays so re-generation is allowed.
+      card.appendChild(buildDraftZone(job));
+
+      return card;
+    }
+
+    // ----- on-demand AI draft generation (POST /api/draft) -----
+    // Builds the "✨ 下書きを生成" button + an output area. On click the backend
+    // generates ONE PENDING proposal grounded in the user's profile + this job;
+    // we show an honest loading state, then render the single draft + copy button.
+    function buildDraftZone(job) {
+      var zone = el("div", { class: "draft-zone" });
+      var out = el("div", { class: "draft-out" });
+      var btn = el("button", { type: "button", class: "gen-draft-btn" },
+        [document.createTextNode("✨ 下書きを生成")]);
+      btn.addEventListener("click", function () { generateDraft(job, btn, out); });
+      zone.appendChild(btn);
+      zone.appendChild(out);
+      return zone;
+    }
+
+    function generateDraft(job, btn, out) {
+      // profile_text: prefer the text used for the last search; fall back to the
+      // current form so a draft still grounds in the profile if STATE is empty.
+      var profileText = (STATE.profileText && STATE.profileText.trim())
+        ? STATE.profileText
+        : compileProfileText(readForm());
+
+      clear(out);
+      btn.disabled = true;
+      clear(btn);
+      btn.appendChild(el("span", { class: "spinner sm", "aria-hidden": "true" }));
+      btn.appendChild(document.createTextNode("作成中…"));
+      out.appendChild(el("div", { class: "draft-loading" }, [
+        el("span", { class: "spinner sm", "aria-hidden": "true" }),
+        document.createTextNode("AIが下書きを作成中…（10〜40秒）")
+      ]));
+
+      var body = {
+        job: {
+          id: job.id || "",
+          title: job.title || "",
+          job_content: jobContent(job),
+          url: job.apply_url || "",
+          platform: job.platform || "crowdworks",
+          budget: job.budget || "",
+          deadline: job.deadline || "",
+          client: job.client || ""
+        },
+        profile_text: profileText
+      };
+
+      // /api/draft is fail-soft server-side (template fallback, never 500). Allow
+      // a generous client timeout so a real codex call (10–40s) completes.
+      var controller = ("AbortController" in window) ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 75000) : null;
+
+      var data;
+      apiFetch("/api/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(body),
+        signal: controller ? controller.signal : undefined
+      }).then(function (res) {
+        return res.text().then(function (t) {
+          try { data = t ? JSON.parse(t) : null; } catch (_) { data = null; }
+          if (!res.ok && !data) throw new Error("HTTP " + res.status);
+        });
+      }).then(function () {
+        clear(out);
+        if (!data || data.ok !== true || !data.draft) {
+          out.appendChild(el("p", { class: "draft-err" },
+            "下書きを生成できませんでした。もう一度お試しください。"));
+          return;
+        }
+        if (data.fallback && data.note) {
+          out.appendChild(el("p", { class: "draft-note" }, "※ " + String(data.note)));
+        }
+        out.appendChild(renderDraft(data.draft));
+      }).catch(function (err) {
+        clear(out);
+        var msg = (err && err.name === "AbortError")
+          ? "時間内に下書きが返りませんでした。もう一度お試しください。"
+          : ("下書きの生成に失敗しました: " + (err && err.message ? err.message : String(err)));
+        out.appendChild(el("p", { class: "draft-err" }, msg));
+      }).then(function () {
+        if (timer) clearTimeout(timer);
+        btn.disabled = false;
+        clear(btn);
+        btn.appendChild(document.createTextNode("✨ 下書きを再生成"));
+      });
+    }
+
+    // ----- render: full search result (おすすめ tab) -----
+    // data.jobs    = この人のマッチ（おすすめ・目立つメイン一覧）
+    // data.excluded = 対象外（プロフィール/条件に合わない案件）→ 折りたたみで控えめに
+    function renderResult(data) {
+      hideError();
+      renderSummary(data.profile);
+      var matches = Array.isArray(data.jobs) ? data.jobs : [];
+      var excluded = Array.isArray(data.excluded) ? data.excluded : [];
+      // 進捗ステータス／ローカル集計は表示中の全カードを対象にする
+      STATE.jobs = matches.concat(excluded);
+
+      clear(els.results);
+
+      var head = el("div", { class: "list-head" }, [
+        el("h2", null, "あなたへのおすすめ案件"),
+        el("span", { class: "count" }, matches.length + " 件"
+          + (data.mode ? "（mode: " + esc(data.mode) + "）" : ""))
+      ]);
+      els.results.appendChild(head);
+
+      if (!matches.length) {
+        var emptyMsg = excluded.length
+          ? "今の公開案件 " + excluded.length + " 件の中に、あなたのプロフィールに合うものはありませんでした。対象サービスを増やすか、得意分野・スキルを調整してみてください（下の「対象外」で全件を確認できます）。"
+          : "公開案件が取得できませんでした。少し時間をおくか、対象サービスを変えて試してみてください。";
+        els.results.appendChild(el("div", { class: "empty-state" }, emptyMsg));
+      } else {
+        matches.forEach(function (j) { els.results.appendChild(renderJob(j)); });
+      }
+
+      // 対象外（折りたたみ・控えめ）
+      if (excluded.length) {
+        var det = el("details", { class: "excluded-block" });
+        det.appendChild(el("summary", null, [
+          el("span", { class: "chev" }, "▶"),
+          document.createTextNode("対象外（" + excluded.length + "件）— プロフィール・条件に合わない案件")
+        ]));
+        excluded.forEach(function (j) { det.appendChild(renderJob(j)); });
+        els.results.appendChild(det);
+      }
+
+      setTabCount("recommend", matches.length);
+      // freshly-fetched job details enrich the pipeline tabs (title/budget/draft)
+      renderPipelineTabs();
+    }
+
+    // ----- pipeline data: merge dashboard items + local status + search jobs -----
+    function jobIndex() {
+      var idx = {};
+      (STATE.jobs || []).forEach(function (j) {
+        if (j && j.id != null) idx[String(j.id)] = j;
+      });
+      return idx;
+    }
+    function deliverableText(d) {
+      if (d == null) return "";
+      if (typeof d === "string") return d;
+      var b = d.body;
+      if (typeof b === "string") return b;
+      if (b && typeof b === "object") {
+        var lines = [];
+        if (b.title) lines.push(String(b.title));
+        if (Array.isArray(b.outline)) b.outline.forEach(function (x) { lines.push("- " + x); });
+        if (b.stub_note) { lines.push(""); lines.push(String(b.stub_note)); }
+        if (lines.length) return lines.join("\n");
+        try { return JSON.stringify(b, null, 2); } catch (_) { return ""; }
+      }
+      if (typeof d.text === "string") return d.text;
+      return "";
+    }
+    function deliverableUrl(d) {
+      return (d && typeof d === "object" && d.url) ? String(d.url) : "";
+    }
+    function hasDeliverable(it) {
+      return !!deliverableText(it.deliverable) || !!deliverableUrl(it.deliverable) || it.status === "納品完了";
+    }
+    function mergeItem(id, src, sj) {
+      src = src || {}; sj = sj || {};
+      var status = STATUSES.indexOf(src.status) >= 0 ? src.status : statusOf(id);
+      var budgetVal = (typeof src.budget_value === "number" && !isNaN(src.budget_value))
+        ? src.budget_value
+        : (sj.budget != null ? num(sj.budget) : 0);
+      return {
+        id: id,
+        title: src.title || sj.title || "(無題)",
+        client: sj.client || "",
+        platform: src.platform || sj.platform || "",
+        budget: sj.budget || (budgetVal ? budgetVal : ""),
+        budget_value: budgetVal,
+        deadline: sj.deadline || "",
+        matched_skills: Array.isArray(sj.matched_skills) ? sj.matched_skills : [],
+        apply_url: sj.apply_url || "",
+        drafts: Array.isArray(sj.drafts) ? sj.drafts : [],
+        status: status,
+        applied_at: src.applied_at || src.appliedAt || src.updated_at || appliedAtOf(id) || null,
+        deliverable: src.deliverable || null,
+        // V1: carry the server-derived durable un-dispatch flag through to the render
+        // (else the persistent "通知未送信" warning + 再送 button never show after reload).
+        dispatch_pending: !!src.dispatch_pending
+      };
+    }
+    // Mirror the (authoritative) dashboard items into the local status map so
+    // statusOf()/aging stay consistent across reloads.
+    function syncLocalFromDashboard(data) {
+      var items = (data && Array.isArray(data.items)) ? data.items : [];
+      var touched = false;
+      items.forEach(function (it) {
+        var id = String(it.job_id != null ? it.job_id : (it.id != null ? it.id : ""));
+        if (!id || STATUSES.indexOf(it.status) < 0) return;
+        var e = entryOf(id) || {};
+        e.status = it.status;
+        var aa = it.applied_at || it.appliedAt;
+        if (aa) e.applied_at = aa;
+        else if (!e.applied_at && it.updated_at) e.applied_at = it.updated_at;  // floor only
+        STATE.jobStatus[id] = e;
+        touched = true;
+      });
+      if (touched) saveStatusMap();
+    }
+    function pipelineItems() {
+      var idx = jobIndex();
+      var map = {};
+      var dashItems = (STATE.dashboard && Array.isArray(STATE.dashboard.items)) ? STATE.dashboard.items : [];
+      dashItems.forEach(function (it) {
+        var id = String(it.job_id != null ? it.job_id : (it.id != null ? it.id : ""));
+        if (!id) return;
+        map[id] = mergeItem(id, it, idx[id]);
+      });
+      // local-only statuses (backend mid-change / DEV fallback) not in the dashboard
+      for (var id in STATE.jobStatus) {
+        if (map[id]) continue;
+        var st = statusOf(id);
+        if (st === "候補") continue;
+        map[id] = mergeItem(id, { job_id: id, status: st }, idx[id]);
+      }
+      return Object.keys(map).map(function (k) { return map[k]; });
+    }
+    function byAppliedDesc(a, b) {
+      var ta = a.applied_at ? Date.parse(a.applied_at) : 0;
+      var tb = b.applied_at ? Date.parse(b.applied_at) : 0;
+      return (isNaN(tb) ? 0 : tb) - (isNaN(ta) ? 0 : ta);
+    }
+
+    // aging since applied; ≥7 days with no progress -> a gentle "脈なしかも" hint
+    function agingInfo(appliedAtIso, status) {
+      if (!appliedAtIso) return null;
+      var t = Date.parse(appliedAtIso);
+      if (isNaN(t)) return null;
+      var days = Math.floor((Date.now() - t) / 86400000);
+      if (days < 0) days = 0;
+      return {
+        days: days,
+        label: days === 0 ? "今日応募" : (days + "日前に応募"),
+        warn: days >= 7,
+        noReply: days >= 7 && status === "応募完了"
+      };
+    }
+    function displayBudget(item) {
+      if (item.budget && typeof item.budget === "string" && /\D/.test(item.budget)) return item.budget;
+      if (item.budget_value > 0) return yen(item.budget_value);
+      if (item.budget) return String(item.budget);
+      return "—";
+    }
+    function emptyState(msg) {
+      return el("div", { class: "empty-state" }, msg);
+    }
+
+    // ----- render: one 応募した案件 card (aging + 契約成立 button) -----
+    function renderAppliedJob(item) {
+      var card = el("article", { class: "job" + jobPlatClass(item.platform) });
+      card.setAttribute("data-jobid", String(item.id || ""));
+      var titleBox = el("div", { style: "flex:1 1 60%; min-width:0;" }, [
+        el("h3", null, String(item.title || "(無題)")),
+        el("p", { class: "client" }, "クライアント: " + String(item.client || "—"))
+      ]);
+      var pBadge = platformBadge(item.platform);
+      card.appendChild(el("div", { class: "job-top" }, pBadge ? [pBadge, titleBox, statusBadge(item.status)] : [titleBox, statusBadge(item.status)]));
+
+      if (item.dispatch_pending) {
+        // V1 durability: this job is 契約成立 but the hand-off to the担当 AI was never
+        // confirmed-sent (webhook unset/failed/skipped). The server flags it durably
+        // (survives reload / another device); show it persistently + a one-click resend
+        // (re-POST 契約成立 re-fires the dispatch since it isn't marked dispatched yet).
+        card.appendChild(el("p", { class: "status-err" },
+          "⚠️ 契約成立済みですが、担当AIへの通知がまだ送れていません（この表示は再読込後も残ります）。"));
+        var pendWrap = el("div", { class: "status-row" });
+        var pendBtn = el("button", { type: "button", class: "status-btn st-契約成立" }, "🔔 担当に再送する");
+        pendBtn.addEventListener("click", function () { changeStatus(item, "契約成立", pendBtn, pendWrap, "pipeline"); });
+        pendWrap.appendChild(pendBtn);
+        card.appendChild(pendWrap);
+      }
+
+      var meta = el("div", { class: "meta" });
+      if (item.platform) {
+        meta.appendChild(el("span", null, [el("span", { class: "k" }, "サービス"), platformChip(item.platform)]));
+      }
+      meta.appendChild(el("span", null, [el("span", { class: "k" }, "予算"), document.createTextNode(displayBudget(item))]));
+      card.appendChild(meta);
+
+      var ag = agingInfo(item.applied_at, item.status);
+      if (ag) {
+        var ar = el("div", { class: "aging-row" });
+        ar.appendChild(el("span", { class: "age" + (ag.warn ? " warn" : "") },
+          "🗓 " + ag.label + (ag.warn ? "・1週間経過" : "")));
+        if (ag.noReply) {
+          ar.appendChild(el("span", { class: "no-reply-hint" },
+            "そろそろ脈なしかも… 返信や進展がなければ、ほかの案件も検討してみましょう。"));
+        }
+        card.appendChild(ar);
+      }
+
+      var sw = el("div", { class: "status-row" });
+      buildStatusControls(item, sw, "pipeline");
+      card.appendChild(sw);
+      return card;
+    }
+
+    // ----- render: one 完了 card (deliverable + copy + download) -----
+    function renderDoneJob(item) {
+      var card = el("article", { class: "job" + jobPlatClass(item.platform) });
+      card.setAttribute("data-jobid", String(item.id || ""));
+      var titleBox = el("div", { style: "flex:1 1 60%; min-width:0;" }, [
+        el("h3", null, String(item.title || "(無題)")),
+        el("p", { class: "client" }, "クライアント: " + String(item.client || "—"))
+      ]);
+      var pBadge = platformBadge(item.platform);
+      card.appendChild(el("div", { class: "job-top" }, pBadge ? [pBadge, titleBox, statusBadge(item.status)] : [titleBox, statusBadge(item.status)]));
+
+      if (item.dispatch_pending) {
+        // V1 durability: this job is 契約成立 but the hand-off to the担当 AI was never
+        // confirmed-sent (webhook unset/failed/skipped). The server flags it durably
+        // (survives reload / another device); show it persistently + a one-click resend
+        // (re-POST 契約成立 re-fires the dispatch since it isn't marked dispatched yet).
+        card.appendChild(el("p", { class: "status-err" },
+          "⚠️ 契約成立済みですが、担当AIへの通知がまだ送れていません（この表示は再読込後も残ります）。"));
+        var pendWrap = el("div", { class: "status-row" });
+        var pendBtn = el("button", { type: "button", class: "status-btn st-契約成立" }, "🔔 担当に再送する");
+        pendBtn.addEventListener("click", function () { changeStatus(item, "契約成立", pendBtn, pendWrap, "pipeline"); });
+        pendWrap.appendChild(pendBtn);
+        card.appendChild(pendWrap);
+      }
+
+      var meta = el("div", { class: "meta" });
+      if (item.platform) {
+        meta.appendChild(el("span", null, [el("span", { class: "k" }, "サービス"), platformChip(item.platform)]));
+      }
+      meta.appendChild(el("span", null, [el("span", { class: "k" }, "予算"), document.createTextNode(displayBudget(item))]));
+      card.appendChild(meta);
+
+      var text = deliverableText(item.deliverable);
+      var url = deliverableUrl(item.deliverable);
+      if (text || url) {
+        var head = el("div", { class: "deliverable-head" }, [
+          el("span", { class: "dl-title" }, "📦 成果物（クライアントに送れます）")
+        ]);
+        var block = el("div", { class: "deliverable" }, [head]);
+        if (text) {
+          var pre = el("pre"); pre.textContent = text;
+          block.appendChild(pre);
+        }
+        var actions = el("div", { class: "deliverable-actions" });
+        if (text) actions.appendChild(copyButton("📋 成果物をコピー", function () { return text; }));
+        var safeUrl = /^https?:\/\//i.test(String(url || "")) ? String(url) : "";
+        if (safeUrl) {
+          actions.appendChild(el("a", {
+            class: "dl-link", href: safeUrl, target: "_blank", rel: "noopener noreferrer", download: ""
+          }, "⬇ ダウンロード / 開く"));
+        } else if (url) {
+          // Never render a non-http(s) scheme (e.g. javascript:) as a link — show as text.
+          actions.appendChild(el("span", { class: "deliverable-note" }, "リンク: " + String(url)));
+        }
+        block.appendChild(actions);
+        block.appendChild(el("p", { class: "deliverable-note" },
+          "※AIは送信しません。内容を確認のうえ、ご自身でクライアントへ送付してください。"));
+        card.appendChild(block);
+      } else {
+        card.appendChild(el("p", { class: "nodraft" },
+          "担当エージェントの成果物の準備ができ次第、ここに表示されます。"));
+      }
+
+      var sw = el("div", { class: "status-row" });
+      buildStatusControls(item, sw, "pipeline");
+      card.appendChild(sw);
+      return card;
+    }
+
+    // ----- render: 応募した案件 + 完了 tabs from the merged pipeline -----
+    function renderPipelineTabs() {
+      var items = pipelineItems();
+      var applied = [], done = [];
+      items.forEach(function (it) {
+        if (hasDeliverable(it)) done.push(it);
+        else if (IN_PROGRESS.indexOf(it.status) >= 0) applied.push(it);
+      });
+      applied.sort(byAppliedDesc);
+      done.sort(byAppliedDesc);
+
+      clear(els.appliedBody);
+      if (!applied.length) {
+        els.appliedBody.appendChild(emptyState(
+          "「応募完了」にした案件がここに並びます。おすすめ案件のカードで「応募完了にする」を押すと追加されます。"));
+      } else {
+        applied.forEach(function (it) { els.appliedBody.appendChild(renderAppliedJob(it)); });
+      }
+
+      clear(els.doneBody);
+      if (!done.length) {
+        els.doneBody.appendChild(emptyState(
+          "担当エージェントの成果物（納品物）が届くと、ここに表示されます。"));
+      } else {
+        done.forEach(function (it) { els.doneBody.appendChild(renderDoneJob(it)); });
+      }
+
+      setTabCount("applied", applied.length);
+      setTabCount("done", done.length);
+      maybeRevealOnInit(applied.length, done.length);
+    }
+
+    // ----- network: real path is POST /api/run -----
+    function runPipeline() {
+      var f = readForm();
+      var profile_text = compileProfileText(f);
+      var platforms = Array.isArray(f.platforms) ? f.platforms : [];
+      // remember the profile text used for this search so on-demand draft
+      // generation (POST /api/draft) can ground in the SAME profile.
+      STATE.profileText = profile_text;
+
+      hideError();
+      showDevNote(null);
+
+      // require at least some substance beyond the 区分 line
+      if (!f.intro && !f.career && !f.skills && !f.free) {
+        showError("プロフィールが未入力です",
+          "自己紹介・経歴・得意分野/スキル・自由記述のいずれかを入力してから「保存して案件を探す」を押してください。");
+        return;
+      }
+
+      // One shared profile for all selected services (simple flow). Contract to
+      // /api/run is {profile_text, mode, platforms}; mode is always "live" — the
+      // app ALWAYS requests real data. There is no sample/offline path: on any
+      // failure we show an honest error + retry, never fabricated jobs and never
+      // an override of the rate/profile the user actually entered.
+      var body = { profile_text: profile_text, mode: "live", platforms: platforms };
+
+      setLoading(true);
+      showTabView();              // reveal the tabbed view
+      activateTab("recommend");   // searching state shows in the おすすめ tab
+      els.summary.hidden = true;
+      showSearching();            // honest "探しています…（初回1〜2分）" state in the results area
+      focusResults();             // make the page visibly respond right away
+
+      // The first (cold) live fetch crawls keywords across every service over
+      // multiple pages and can legitimately take ~1–2 minutes. Allow a full 180s
+      // before aborting so a real cold capture completes instead of erroring
+      // mid-fetch (subsequent runs are near-instant from cache).
+      var controller = ("AbortController" in window) ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 180000) : null;
+
+      var data;
+      apiFetch("/api/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(body),
+        signal: controller ? controller.signal : undefined
+      }).then(function (res) {
+        return res.text().then(function (text) {
+          try { data = JSON.parse(text); }
+          catch (_) { throw new Error("サーバ応答をJSONとして解釈できませんでした (HTTP " + res.status + ")"); }
+          if (!res.ok && !data) throw new Error("HTTP " + res.status);
+        });
+      }).then(function () {
+        if (!data || data.ok !== true) {
+          var msg = (data && (data.error || data.message)) || ("サーバ側で処理に失敗しました（HTTP応答にok:trueがありません）。");
+          showFetchError(String(msg));
+          els.summary.hidden = true;
+          clear(els.results);
+          return;
+        }
+        renderResult(data);
+        collapseProfileForm();   // move into a results-focused view
+        activateTab("recommend");
+        focusResults();          // scroll the new results into view
+      }).catch(function (err) {
+        var detail;
+        if (err && err.name === "AbortError") {
+          detail = "時間内に応答がありませんでした（最大3分ほど待機しました）。回線の状況を確認し、もう一度お試しください。";
+        } else {
+          detail = (err && err.message) ? err.message : String(err);
+        }
+        showFetchError(detail);
+        els.summary.hidden = true;
+        clear(els.results);
+      }).then(function () {
+        if (timer) clearTimeout(timer);
+        stopSearching();          // stop the elapsed-seconds counter / staged hints
+        setLoading(false);
+      });
+    }
+
+    // ----- dashboard (報酬 tab): GET /api/dashboard, DEV fallback = local tally -----
+    function setDashLoading() {
+      clear(els.dashBody);
+      els.dashBody.appendChild(
+        el("div", { class: "dash-loading" }, [
+          el("span", { class: "spinner sm", "aria-hidden": "true" }),
+          document.createTextNode("読み込み中…")
+        ])
+      );
+    }
+    function computeLocalDashboard() {
+      var counts = { "応募完了": 0, "契約成立": 0, "納品中": 0, "納品完了": 0 };
+      var idx = jobIndex();
+      var items = [];
+      var earnings = 0, inProgress = 0;
+      for (var id in STATE.jobStatus) {
+        var st = statusOf(id);
+        if (st === "候補") continue;
+        if (counts[st] != null) counts[st]++;
+        if (IN_PROGRESS.indexOf(st) >= 0) inProgress++;
+        var sj = idx[id] || {};
+        var bv = sj.budget != null ? num(sj.budget) : 0;
+        if (st === "納品完了") earnings += bv;
+        items.push({
+          job_id: id, title: sj.title || "", status: st, budget_value: bv,
+          platform: sj.platform || "", updated_at: appliedAtOf(id) || "", applied_at: appliedAtOf(id) || null
+        });
+      }
+      return {
+        ok: true,
+        this_month_reward: earnings,
+        in_progress_count: inProgress,
+        by_status: counts,
+        by_month: [],
+        items: items
+      };
+    }
+    function readDash(data) {
+      // Real backend contract: this_month_reward / in_progress_count / by_status.
+      // Kept the local-tally (DEV fallback) names as secondary aliases.
+      var earn = data.this_month_reward;
+      if (earn == null) earn = data.month_earnings;
+      if (earn == null) earn = data.monthly_earnings;
+      if (earn == null) earn = data.earnings;
+      var applying = data.in_progress_count;
+      if (applying == null) applying = data.applying_count;
+      if (applying == null) applying = data.applying;
+      var counts = data.by_status || data.status_counts || data.counts || data.breakdown || {};
+      // bridge the legacy 決定 key while the backend finishes migrating to 契約成立.
+      if (counts && counts["契約成立"] == null && counts["決定"] != null) counts["契約成立"] = counts["決定"];
+      return { earnings: Number(earn) || 0, applying: Number(applying) || 0, counts: counts };
+    }
+    function monthLabel(m) {
+      var mm = /^(\d{4})-(\d{1,2})$/.exec(String(m || ""));
+      if (mm) return String(Number(mm[2])) + "月";
+      return String(m || "");
+    }
+    function renderBarChart(byMonth) {
+      if (!Array.isArray(byMonth) || !byMonth.length) {
+        return el("p", { class: "chart-empty" },
+          "まだ報酬データがありません。案件を「納品完了」にすると、ここに月別の報酬が表示されます。");
+      }
+      var rows = byMonth.slice(-12);  // most recent 12 months
+      var max = rows.reduce(function (m, r) { return Math.max(m, Number(r.reward) || 0); }, 0);
+      var chart = el("div", { class: "barchart" });
+      rows.forEach(function (r) {
+        var val = Number(r.reward) || 0;
+        var h = (max > 0) ? Math.max(3, Math.round(120 * val / max)) : 3;
+        var bar = el("div", { class: "bar" + (val > 0 ? "" : " zero") });
+        bar.style.height = h + "px";
+        bar.title = monthLabel(r.month) + ": " + yen(val);
+        chart.appendChild(el("div", { class: "bar-col" }, [
+          el("div", { class: "bar-val" }, val > 0 ? yen(val) : "—"),
+          el("div", { class: "bar-wrap" }, [bar]),
+          el("div", { class: "bar-lbl" }, monthLabel(r.month))
+        ]));
+      });
+      return chart;
+    }
+    function renderDashboard(data, dev) {
+      els.dashDevTag.hidden = !dev;
+      var d = readDash(data);
+      clear(els.dashBody);
+
+      if (dev) {
+        // V2: /api/dashboard was unreachable so this is computeLocalDashboard() output
+        // (this device's localStorage), NOT server truth. Surface it loudly so a real
+        // backend state loss is never silently masked by stale local data.
+        els.dashBody.appendChild(el("div", { class: "status-err", style: "margin:0 0 12px;" },
+          "⚠️ サーバに接続できません。表示はこの端末のローカル暫定データで、サーバの最新状態ではありません（保存が反映されていない可能性があります）。"));
+      }
+
+      var hero = el("div", { class: "dash-hero" }, [
+        el("div", { class: "hero-item" }, [
+          el("span", { class: "lbl" }, "今月の報酬"),
+          el("div", { class: "big" }, yen(d.earnings))
+        ]),
+        el("div", { class: "hero-item" }, [
+          el("span", { class: "lbl" }, "申請中案件"),
+          el("div", { class: "big count" }, [
+            document.createTextNode(String(d.applying)),
+            el("small", null, "件")
+          ])
+        ])
+      ]);
+      els.dashBody.appendChild(hero);
+
+      var defs = [
+        { key: "応募完了", t: "応募完了", cls: "s-applied" },
+        { key: "契約成立", t: "契約成立", cls: "s-won" },
+        { key: "納品中",   t: "納品中",   cls: "s-delivering" },
+        { key: "納品完了", t: "納品完了", cls: "s-done" }
+      ];
+      var grid = el("div", { class: "dash-stats" });
+      defs.forEach(function (def) {
+        var v = d.counts[def.key];
+        grid.appendChild(el("div", { class: "stat " + def.cls }, [
+          el("span", { class: "n" }, String(Number(v) || 0)),
+          el("span", { class: "t" }, def.t)
+        ]));
+      });
+      els.dashBody.appendChild(grid);
+
+      // monthly earnings bar chart (by_month: [{month, reward}])
+      var chartBlock = el("div", { class: "chart-block" }, [
+        el("h3", { class: "chart-h" }, "月別の報酬")
+      ]);
+      chartBlock.appendChild(renderBarChart(data.by_month));
+      els.dashBody.appendChild(chartBlock);
+    }
+    function loadDashboard() {
+      setDashLoading();
+      apiFetch("/api/dashboard", { headers: { "Accept": "application/json" } })
+        .then(function (res) {
+          return res.text().then(function (t) {
+            var data = null;
+            try { data = t ? JSON.parse(t) : null; } catch (_) {}
+            if (!res.ok || !data || data.ok === false) {
+              throw new Error((data && data.error) || ("HTTP " + res.status));
+            }
+            STATE.dashboard = data;
+            syncLocalFromDashboard(data);
+            renderDashboard(data, false);
+            renderPipelineTabs();
+          });
+        })
+        .catch(function () {
+          // DEV fallback: endpoint not up — show a local tally so the panel
+          // still renders and reflects status changes during verification.
+          var local = computeLocalDashboard();
+          STATE.dashboard = local;
+          renderDashboard(local, true);
+          renderPipelineTabs();
+        });
+    }
+
+    // ----- wire up -----
+    els.form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      saveForm();
+      flashSaved();
+      runPipeline();
+    });
+    // persist as the user types (debounced-ish: on change/blur)
+    ["input", "change"].forEach(function (evt) {
+      els.form.addEventListener(evt, function () { saveForm(); });
+    });
+    // re-render the per-service override blocks whenever the service selection
+    // changes (add for newly-checked, hide for unchecked — stored text persists).
+    if (els.platGrid) {
+      els.platGrid.addEventListener("change", function () { renderPlatformOverrides(); });
+    }
+    els.dashRefresh.addEventListener("click", loadDashboard);
+    // re-open the profile form when the user wants to edit after a search
+    if (els.editProfile) {
+      els.editProfile.addEventListener("click", function () { expandProfileForm(true); });
+    }
+    // tab switching
+    TAB_NAMES.forEach(function (n) {
+      var b = $("tabbtn-" + n);
+      if (b) b.addEventListener("click", function () { activateTab(n); });
+    });
+
+    // ===================================================================== //
+    // account / auth layer                                                  //
+    // ===================================================================== //
+
+    // ----- cockpit init: runs ONCE, only AFTER a verified session. Restoring the
+    // profile + loading the dashboard happens here (NOT at module load) so a
+    // wiped/another-account browser never restores the previous user's cache. -----
+    function initApp() {
+      if (STATE.appInited) { loadDashboard(); return; }
+      STATE.appInited = true;
+      renderSkillPicker();   // build the skill chips BEFORE restoreForm re-selects them
+      restoreForm();
+      renderPlatformOverrides();
+      loadDashboard();       // reveals the tabbed view if a returning user has pipeline jobs
+    }
+
+    // ----- screen switching (boot loading / login / app) -----
+    function showBootLoading() {
+      if (els.bootLoading) els.bootLoading.hidden = false;
+      if (els.authScreen) els.authScreen.hidden = true;
+      if (els.appRoot) els.appRoot.hidden = true;
+    }
+    // Which login method(s) this deployment offers, from /api/auth/me's auth_mode.
+    // "discord" = member version (Discord login ONLY, so the Discord channel can be
+    // referenced for dispatch). "email" = Apple-Store version (email/pw ONLY, no
+    // Discord). "both" = dev. We hide the methods that don't apply to this version.
+    var AUTH_MODE = "discord";
+    function applyAuthMode() {
+      var mode = AUTH_MODE;
+      var tabs = document.querySelector(".auth-tabs");
+      var or = document.querySelector(".auth-or");
+      var discordBtn = els.discordBtn;
+      var loginForm = els.loginForm, registerForm = els.registerForm;
+      var showEmail = (mode !== "discord");   // email/pw shown unless discord-only
+      var showDiscord = (mode !== "email");    // discord shown unless email-only
+      if (tabs) tabs.style.display = showEmail ? "" : "none";
+      if (loginForm && !showEmail) loginForm.hidden = true;
+      if (registerForm && !showEmail) registerForm.hidden = true;
+      if (showEmail && loginForm && registerForm) {
+        // restore default (login tab active) when email is shown
+        loginForm.hidden = false; registerForm.hidden = true;
+      }
+      if (discordBtn) discordBtn.style.display = showDiscord ? "" : "none";
+      // the "または" divider only makes sense when BOTH methods are visible
+      if (or) or.style.display = (showEmail && showDiscord) ? "" : "none";
+    }
+    function showAuthScreen() {
+      if (els.bootLoading) els.bootLoading.hidden = true;
+      if (els.appRoot) els.appRoot.hidden = true;
+      if (els.mypageOverlay) els.mypageOverlay.hidden = true;
+      applyAuthMode();
+      if (els.authScreen) els.authScreen.hidden = false;
+    }
+    function showApp() {
+      if (els.bootLoading) els.bootLoading.hidden = true;
+      if (els.authScreen) els.authScreen.hidden = true;
+      if (els.appRoot) els.appRoot.hidden = false;
+    }
+    // called by apiFetch on ANY 401 — session missing/expired -> back to login.
+    function handleUnauthorized() {
+      clearSession();
+      STATE.account = null;
+      showAuthScreen();
+    }
+
+    // ----- account separation: data is bound to the
+    // ACCOUNT, not the device. Track the last account; if a DIFFERENT account logs
+    // in on this browser, WIPE the previous account's cached data (fail-closed). -----
+    function accountId(a) {
+      if (!a) return "";
+      if (a.account_id) return "id:" + a.account_id;        // stable backend id (best)
+      if (a.email) return "email:" + String(a.email).toLowerCase();
+      if (a.discord_id) return "discord:" + a.discord_id;
+      return "";
+    }
+    function wipeLocalData() {
+      try { localStorage.removeItem(LS_FORM); } catch (_) {}
+      try { localStorage.removeItem(LS_STATUS); } catch (_) {}
+      // reset in-memory caches so nothing from the previous account renders
+      STATE.jobs = [];
+      STATE.profileText = "";
+      STATE.jobStatus = {};
+      STATE.dashboard = null;
+      STATE.overrides = {};
+    }
+    function applyAccountSeparation(account) {
+      var id = accountId(account);
+      var last = "";
+      try { last = localStorage.getItem(LS_LAST_ACCOUNT) || ""; } catch (_) {}
+      if (last && last !== id) wipeLocalData();   // different account on this browser
+      try { if (id) localStorage.setItem(LS_LAST_ACCOUNT, id); } catch (_) {}
+    }
+
+    // ----- account display (tolerant of the real public_account projection AND a
+    // flatter shape: the backend NEVER echoes the raw webhook URL (it is a secret),
+    // only dispatch.configured + channel_label). -----
+    function isDiscordLinked(a) { a = a || {}; return !!a.discord_linked || !!a.discord_id; }
+    function dispatchInfo(a) {
+      a = a || {};
+      if (a.dispatch && typeof a.dispatch === "object") {
+        return { configured: !!a.dispatch.configured, label: a.dispatch.channel_label || "" };
+      }
+      return {
+        configured: !!a.dispatch_webhook_url || !!a.dispatch_configured,
+        label: a.dispatch_channel_label || a.channel_label || ""
+      };
+    }
+    function renderAccountBar(a) {
+      a = a || {};
+      var email = a.email || (isDiscordLinked(a) ? "Discord連携アカウント" : "");
+      var name = a.display_name || email || "メンバー";
+      if (els.acctName) els.acctName.textContent = name;
+      if (els.acctEmail) { els.acctEmail.textContent = email || "—"; els.acctEmail.title = email || ""; }
+    }
+    function populateMypage(a) {
+      a = a || {};
+      var email = a.email || "—";
+      if (els.mp_name) els.mp_name.textContent = a.display_name || email;
+      if (els.mp_email) els.mp_email.textContent = email;
+      if (els.mp_discord) els.mp_discord.textContent = isDiscordLinked(a) ? "連携済み ✓" : "未連携";
+      var di = dispatchInfo(a);
+      if (els.dispatchState) {
+        if (di.configured) {
+          els.dispatchState.textContent = "設定済み ✓" + (di.label ? "（" + di.label + "）" : "");
+          els.dispatchState.className = "dispatch-state";
+        } else {
+          els.dispatchState.textContent = "未設定";
+          els.dispatchState.className = "dispatch-state unset";
+        }
+      }
+      // channel_label is NOT a secret -> safe to pre-fill. The webhook URL IS a
+      // secret and is never returned, so the field stays empty (placeholder only).
+      if (els.f_channel_label) els.f_channel_label.value = di.label || "";
+      if (els.f_webhook) els.f_webhook.value = "";
+    }
+
+    function onAuthenticated(account) {
+      STATE.account = account;
+      applyAccountSeparation(account);   // wipe BEFORE initApp restores anything
+      renderAccountBar(account);
+      populateMypage(account);
+      showApp();
+      initApp();
+    }
+
+    // ----- bootstrap: GET /api/auth/me -> show app (cockpit) or login screen -----
+    function checkAuth() {
+      apiFetch("/api/auth/me", { headers: { "Accept": "application/json" } })
+        .then(function (res) {
+          return res.text().then(function (t) {
+            var data = null;
+            try { data = t ? JSON.parse(t) : null; } catch (_) {}
+            if (data && data.auth_mode) AUTH_MODE = data.auth_mode;  // discord | email | both
+            // accept {account:{...}} (contract) or a flat account object as a fallback
+            var account = data && (data.account || ((data.email || data.account_id) ? data : null));
+            if (res.ok && account && (account.email || account.account_id || isDiscordLinked(account))) {
+              onAuthenticated(account);
+            } else {
+              showAuthScreen();
+            }
+          });
+        })
+        .catch(function () { showAuthScreen(); });
+    }
+
+    // ----- login / register form handling -----
+    function setAuthError(msg) {
+      if (!els.authErr) return;
+      if (!msg) { els.authErr.hidden = true; els.authErr.textContent = ""; return; }
+      els.authErr.textContent = msg;
+      els.authErr.hidden = false;
+    }
+    function selectAuthTab(which) {
+      var login = (which !== "register");
+      if (els.authtabLogin) els.authtabLogin.setAttribute("aria-selected", login ? "true" : "false");
+      if (els.authtabRegister) els.authtabRegister.setAttribute("aria-selected", login ? "false" : "true");
+      if (els.loginForm) els.loginForm.hidden = !login;
+      if (els.registerForm) els.registerForm.hidden = login;
+      setAuthError("");
+    }
+    function emailLooksValid(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim()); }
+    function submitAuth(kind, fields) {
+      setAuthError("");
+      var email = (fields.email || "").trim();
+      var pw = fields.password || "";
+      if (!emailLooksValid(email)) { setAuthError("メールアドレスの形式が正しくないようです。"); return; }
+      if (!pw) { setAuthError("パスワードを入力してください。"); return; }
+      if (kind === "register") {
+        if (pw.length < 8) { setAuthError("パスワードは8文字以上で設定してください。"); return; }
+        if (pw !== fields.password2) { setAuthError("確認用パスワードが一致しません。"); return; }
+      }
+      var btn = (kind === "register") ? els.registerSubmit : els.loginSubmit;
+      var orig = btn ? btn.textContent : "";
+      if (btn) {
+        btn.disabled = true; clear(btn);
+        btn.appendChild(el("span", { class: "spinner", "aria-hidden": "true" }));
+        btn.appendChild(document.createTextNode(kind === "register" ? "登録中…" : "ログイン中…"));
+      }
+      var data;
+      apiFetch("/api/auth/" + kind, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ email: email, password: pw })
+      }).then(function (res) {
+        return res.text().then(function (t) {
+          try { data = t ? JSON.parse(t) : null; } catch (_) { data = null; }
+          if (!res.ok || !data || data.ok === false) {
+            throw new Error((data && (data.error || data.message)) || (kind === "register"
+              ? "登録できませんでした。入力内容をご確認のうえ、もう一度お試しください。"
+              : "ログインできませんでした。メールアドレスとパスワードをご確認ください。"));
+          }
+        });
+      }).then(function () {
+        // The backend's REGISTER returns no session ("登録を受け付けました。ログインしてください。")
+        // -> seamlessly auto-login with the same credentials so the user lands in
+        // the cockpit without a manual second step.
+        if (kind === "register" && !(data && data.session)) {
+          submitAuth("login", { email: email, password: pw });
+          return;
+        }
+        // Cookie-only: the HttpOnly cw_session cookie is already set by the
+        // server response; nothing to persist in JS. Full reload so the cockpit
+        // re-initializes cleanly against the NEW session (applyAccountSeparation
+        // then wipes any cache from a prior account on boot).
+        location.reload();
+      }).catch(function (err) {
+        if (btn) {
+          btn.disabled = false; clear(btn);
+          btn.appendChild(document.createTextNode(orig || (kind === "register" ? "新規登録" : "ログイン")));
+        }
+        setAuthError(err && err.message ? err.message : String(err));
+      });
+    }
+
+    // ----- logout: §2 wipe local user data, drop session, back to a clean login -----
+    function doLogout() {
+      if (els.logoutBtn) els.logoutBtn.disabled = true;
+      apiFetch("/api/auth/logout", { method: "POST", headers: { "Accept": "application/json" } })
+        .catch(function () { /* best-effort — log out locally regardless */ })
+        .then(function () {
+          wipeLocalData();
+          clearSession();
+          try { localStorage.removeItem(LS_LAST_ACCOUNT); } catch (_) {}
+          location.reload();
+        });
+    }
+
+    // ----- マイページ / 設定 + per-account dispatch-webhook config -----
+    function openMypage() {
+      if (STATE.account) populateMypage(STATE.account);
+      if (els.dispatchErr) els.dispatchErr.hidden = true;
+      if (els.mypageOverlay) els.mypageOverlay.hidden = false;
+    }
+    function closeMypage() { if (els.mypageOverlay) els.mypageOverlay.hidden = true; }
+    function saveDispatchConfig(e) {
+      if (e) e.preventDefault();
+      if (els.dispatchErr) els.dispatchErr.hidden = true;
+      var webhook = (els.f_webhook && els.f_webhook.value || "").trim();
+      var label = (els.f_channel_label && els.f_channel_label.value || "").trim();
+      if (webhook && !/^https:\/\/discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+/i.test(webhook)) {
+        if (els.dispatchErr) {
+          els.dispatchErr.textContent = "DiscordのWebhook URLの形式が正しくないようです。チャンネル設定の「連携サービス」→「ウェブフックを作成」で取得したURLを貼ってください。";
+          els.dispatchErr.hidden = false;
+        }
+        return;
+      }
+      var btn = els.saveDispatch;
+      var orig = btn ? btn.textContent : "";
+      if (btn) {
+        btn.disabled = true; clear(btn);
+        btn.appendChild(el("span", { class: "spinner", "aria-hidden": "true" }));
+        btn.appendChild(document.createTextNode("保存中…"));
+      }
+      var data;
+      apiFetch("/api/account/dispatch-config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ webhook_url: webhook, channel_label: label })
+      }).then(function (res) {
+        return res.text().then(function (t) {
+          try { data = t ? JSON.parse(t) : null; } catch (_) { data = null; }
+          if (!res.ok || (data && data.ok === false)) {
+            throw new Error((data && (data.error || data.message)) || ("HTTP " + res.status));
+          }
+        });
+      }).then(function () {
+        // Sync UI from the SERVER's truth (data.dispatch = {configured, channel_label,
+        // mention_id}), never from the local form — so "configured" reflects what the
+        // server actually stored (e.g. a blank field KEEPS the existing webhook).
+        var acct = STATE.account || {};
+        if (data && data.dispatch && typeof data.dispatch === "object") {
+          acct.dispatch = data.dispatch;
+        } else if (data && data.account) {
+          acct = data.account;
+        }
+        STATE.account = acct;
+        populateMypage(acct);
+        if (els.dispatchToast) {
+          els.dispatchToast.classList.add("show");
+          setTimeout(function () { els.dispatchToast.classList.remove("show"); }, 1800);
+        }
+      }).catch(function (err) {
+        if (els.dispatchErr) {
+          els.dispatchErr.textContent = "保存に失敗しました: " + (err && err.message ? err.message : String(err));
+          els.dispatchErr.hidden = false;
+        }
+      }).then(function () {
+        if (btn) { btn.disabled = false; clear(btn); btn.appendChild(document.createTextNode(orig || "通知先を保存")); }
+      });
+    }
+
+    // ----- wire up the auth-layer elements -----
+    if (els.authtabLogin) els.authtabLogin.addEventListener("click", function () { selectAuthTab("login"); });
+    if (els.authtabRegister) els.authtabRegister.addEventListener("click", function () { selectAuthTab("register"); });
+    if (els.loginForm) els.loginForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      submitAuth("login", { email: $("login_email").value, password: $("login_password").value });
+    });
+    if (els.registerForm) els.registerForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      submitAuth("register", {
+        email: $("reg_email").value, password: $("reg_password").value, password2: $("reg_password2").value
+      });
+    });
+    if (els.discordBtn) els.discordBtn.addEventListener("click", function () { window.location = "/auth/discord"; });
+    if (els.logoutBtn) els.logoutBtn.addEventListener("click", doLogout);
+    if (els.openMypage) els.openMypage.addEventListener("click", openMypage);
+    if (els.mypageBack) els.mypageBack.addEventListener("click", closeMypage);
+    if (els.mypageOverlay) els.mypageOverlay.addEventListener("click", function (e) {
+      if (e.target === els.mypageOverlay) closeMypage();   // click backdrop to close
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && els.mypageOverlay && !els.mypageOverlay.hidden) closeMypage();
+    });
+    if (els.dispatchForm) els.dispatchForm.addEventListener("submit", saveDispatchConfig);
+
+    // ----- boot: store any Discord ?session=, then verify before showing anything -----
+    consumeSessionFromUrl();
+    showBootLoading();
+    checkAuth();
+  })();
+  </script>
+</body>
+</html>
