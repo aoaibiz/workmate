@@ -53,14 +53,25 @@ export CW_COOKIE_SECURE=0      # allow cookies over http://localhost
 python -m webapp.server        # serves on 127.0.0.1:8799 by default
 ```
 
-Open the printed URL, register an account (新規登録), then log in. The scoring
-and drafting stubs then run against public fetch / sample data.
+Open the printed URL, register an account (新規登録), then log in. On first
+login the app asks for a **Discord webhook URL** (where contract-won
+notifications are sent) before the cockpit opens — create one in your Discord
+channel settings → 連携サービス → ウェブフック. The scoring and drafting stubs
+then run against public fetch / sample data.
 
 Prefer no web server? The pipeline runs standalone against the bundled sample
 data:
 
 ```bash
 python -m app.pipeline         # uses sample/sample_jobs.json + sample/member_profile.json
+```
+
+### Tests
+
+The test suite uses the standard library only (no extra dependencies):
+
+```bash
+python -m unittest discover -s tests -v
 ```
 
 ### Configuration (environment variables)

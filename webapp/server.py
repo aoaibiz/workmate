@@ -1734,17 +1734,27 @@ def _is_discord_webhook(url: str) -> bool:
     return "discord.com/api/webhooks" in url or "discordapp.com/api/webhooks" in url
 
 
+# Full Discord webhook path shape: /api/webhooks/{numeric id}/{token} — token is
+# non-empty [A-Za-z0-9_-] and NO extra path segment. Mirrors the UI-side regex
+# (index.html) so a URL the UI would reject can never be stored via the raw API.
+_DISCORD_WEBHOOK_PATH_RE = re.compile(r"^/api/webhooks/\d+/[\w-]+$")
+
+
 def _acceptable_webhook(url: str) -> bool:
     """Member dispatch-webhook policy — SSRF-SAFE, Discord-only.
 
-    A member can set ONLY a Discord webhook: https + host EXACTLY ``discord.com``
-    or ``discordapp.com`` + path under ``/api/webhooks/``. Everything else is
-    rejected: any other host, http (cleartext), IP literals, loopback/private
-    addresses (e.g. 127.0.0.1, 10.x, 169.254.169.254 cloud-metadata),
-    ``user:pass@`` credential tricks, and explicit ports. Because the host is an
-    exact allow-list of Discord's domains, NO internal/private SSRF target is ever
-    reachable from a member-controlled value, and a Discord webhook authenticates
-    by its own secret URL (no auth header needed)."""
+    A member can set ONLY a COMPLETE Discord webhook: https + host EXACTLY
+    ``discord.com`` or ``discordapp.com`` + path EXACTLY
+    ``/api/webhooks/{numeric id}/{token}`` (token non-empty, no extra path
+    segment). Everything else is rejected: any other host, http (cleartext),
+    IP literals, loopback/private addresses (e.g. 127.0.0.1, 10.x,
+    169.254.169.254 cloud-metadata), ``user:pass@`` credential tricks, explicit
+    ports, and INCOMPLETE webhook paths (a bare ``/api/webhooks/`` or an
+    id-only path would be stored as "configured" but every dispatch would fail).
+    Because the host is an exact allow-list of Discord's domains, NO
+    internal/private SSRF target is ever reachable from a member-controlled
+    value, and a Discord webhook authenticates by its own secret URL (no auth
+    header needed)."""
     try:
         parsed = urlparse(url)
     except ValueError:
@@ -1758,7 +1768,7 @@ def _acceptable_webhook(url: str) -> bool:
     host = (parsed.hostname or "").lower()
     if host not in ("discord.com", "discordapp.com"):
         return False
-    if not parsed.path.startswith("/api/webhooks/"):
+    if not _DISCORD_WEBHOOK_PATH_RE.match(parsed.path):
         return False
     return True
 
@@ -1806,13 +1816,24 @@ def _discord_webhook_payload(ctx: dict, mention_id: str = _DEFAULT_DISPATCH_MENT
     # as a WEBHOOK message under the stable "WorkMate受注" identity — a member typing
     # the tag by hand is NOT a webhook message and must be ignored (spoof guard).
     fulfill_marker = f"[WORKMATE_FULFILL v1] job_id={ctx.get('id') or '-'} url={job_url or '-'}"
+    # The mention is OPTIONAL (webhook-URL-only setup is the documented default).
+    # With a mention id: lead with `<@id>` and pin allowed_mentions.users to that
+    # single id. Without one: NO `<@…>` prefix (a bare `<@>` is malformed) and
+    # allowed_mentions stays `{"parse": []}` with NO users array — nothing can ping.
+    headline = "🔔 契約成立 — 着手をお願いします"
+    if mention_id:
+        content = f"<@{mention_id}> {headline}\n{fulfill_marker}"
+        allowed_mentions: dict = {"parse": [], "users": [mention_id]}
+    else:
+        content = f"{headline}\n{fulfill_marker}"
+        allowed_mentions = {"parse": []}
     return {
         "username": "WorkMate受注",  # stable sender identity so the fulfill skill can verify origin
-        # LEAD with the assigned assistant's mention so the right person reacts.
-        "content": f"<@{mention_id}> 🔔 契約成立 — 着手をお願いします\n{fulfill_marker}",
+        # LEAD with the assigned assistant's mention (when configured) so the right person reacts.
+        "content": content,
         "embeds": [embed],
-        # Pin the ping to that single id (the embed text can never @everyone/@here).
-        "allowed_mentions": {"parse": [], "users": [mention_id]},
+        # Pin the ping to the single configured id (the embed text can never @everyone/@here).
+        "allowed_mentions": allowed_mentions,
     }
 
 
@@ -2520,6 +2541,9 @@ class Handler(BaseHTTPRequestHandler):
             )
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
+            # Always-revalidate the SPA shell so a deployed update (e.g. a new
+            # button) reaches the browser immediately — no stale cached index.html.
+            self.send_header("Cache-Control", "no-cache, must-revalidate")
         for cookie in cookies or []:
             self.send_header("Set-Cookie", cookie)
         self.end_headers()

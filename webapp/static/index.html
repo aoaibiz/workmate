@@ -9,304 +9,526 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png">
   <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
-  <meta name="theme-color" content="#0d9488">
+  <meta name="theme-color" content="#f1f4f3">
   <style>
+    /* ================================================================
+       WorkMate UI v4 — ground-up redesign (2026-07-02)
+       One token-driven design system (light + dark via html[data-theme]),
+       a real app shell (PC sidebar / mobile bottom tabs), and 5 screens:
+       home cockpit / jobs / pipeline / reward / profile.
+       Every class the inline JS generates or queries is styled here —
+       no JS data contract, API call, or storage key changed.
+       ================================================================ */
+
     :root{
-      --bg:#f7f7f4; --card:#ffffff; --ink:#1f2937; --muted:#64748b;
-      --line:#e2e2dc; --line-strong:#d1d5db;
-      --teal:#14b8a6; --teal-d:#0f8e80; --green:#166534; --green-d:#14532d;
-      --amber-bg:#fff7ed; --amber-line:#fed7aa; --amber-ink:#9a3412;
-      --chip-bg:#f1f5f4; --chip-ink:#0f5f57;
-      --bad-bg:#fef2f2; --bad-line:#fecaca; --bad-ink:#b91c1c;
-      --shadow:0 1px 2px rgba(15,23,42,.06), 0 1px 3px rgba(15,23,42,.05);
-      /* per-platform source accents (subtle: thin left border + faint card tint + small chip).
-         main = border/chip-outline ; tint = faint card bg ; chip = chip bg ; ink = chip text */
-      --plat-cw:#ff7a00; --plat-cw-tint:#fff7ef; --plat-cw-chip:#ffe9d4; --plat-cw-ink:#b1560a;
-      --plat-cc:#e6486f; --plat-cc-tint:#fdf3f7; --plat-cc-chip:#fbdde7; --plat-cc-ink:#bd3960;
-      --plat-la:#1f7ae0; --plat-la-tint:#f2f7fe; --plat-la-chip:#dcebfb; --plat-la-ink:#175fb0;
-      --plat-uw:#14a800; --plat-uw-tint:#f2faf1; --plat-uw-chip:#d7f0d2; --plat-uw-ink:#0e8400;
+      color-scheme:light;
+      /* brand */
+      --brand:#0f766e;            /* filled controls (white text = WCAG AA) */
+      --brand-strong:#0b5d56;
+      --brand-ink:#0c6b62;        /* brand-colored text on light surfaces */
+      --brand-soft:#e2f3f0;
+      --brand-soft-line:#c3e5df;
+      --hero-grad:linear-gradient(118deg,#0e8073 0%,#0c645e 52%,#0d4f63 100%);
+      --ring-c:rgba(15,118,110,.24);
+      /* neutrals */
+      --bg:#f1f4f3;
+      --surface:#ffffff;
+      --surface-2:#f7faf9;
+      --surface-3:#edf2f1;
+      --ink:#13232a;
+      --ink-2:#37474d;
+      --muted:#5c6f74;
+      --faint:#8ba0a3;
+      --line:#e2e9e7;
+      --line-strong:#ccd8d5;
+      /* semantic */
+      --ok-bg:#e5f6ec;   --ok-ink:#136c3e;  --ok-line:#bde4cd;  --ok-fill:#178a4c;
+      --warn-bg:#fdf3df; --warn-ink:#8a5a10;--warn-line:#f1dcab;
+      --bad-bg:#fdecec;  --bad-ink:#b02a2a; --bad-line:#f2c5c5;
+      --info-bg:#e9f1fd; --info-ink:#1d5cb8;--info-line:#c9dcf6;
+      --vio-bg:#f2effd;  --vio-ink:#6a3fc4; --vio-line:#ddd2f6;
+      /* generic tag/chip */
+      --chip-bg:#eef4f2; --chip-ink:#0e5f56; --chip-line:#d5e6e2;
+      /* chart */
+      --chart-hi:#2fbfae; --chart-lo:#0f766e;
+      /* skeleton shimmer */
+      --sk-a:#e8eeec; --sk-b:#f6f9f8;
+      /* platform accents: border color / faint card tint / chip bg / chip ink */
+      --plat-cw:#f07300; --plat-cw-tint:rgba(255,122,0,.05);  --plat-cw-chip:#ffe9d3; --plat-cw-ink:#a35109;
+      --plat-cc:#e6486f; --plat-cc-tint:rgba(230,72,111,.05); --plat-cc-chip:#fbdde7; --plat-cc-ink:#b13056;
+      --plat-la:#1f7ae0; --plat-la-tint:rgba(31,122,224,.05); --plat-la-chip:#dcebfb; --plat-la-ink:#175fb0;
+      --plat-uw:#14a800; --plat-uw-tint:rgba(20,168,0,.05);   --plat-uw-chip:#d7f0d2; --plat-uw-ink:#0d7a02;
+      /* elevation / shape */
+      --shadow-1:0 1px 2px rgba(16,36,44,.05), 0 2px 8px rgba(16,36,44,.05);
+      --shadow-2:0 6px 20px rgba(16,36,44,.10), 0 2px 6px rgba(16,36,44,.05);
+      --shadow-3:0 24px 60px rgba(16,36,44,.18), 0 4px 14px rgba(16,36,44,.08);
+      --radius-s:9px; --radius:14px; --radius-l:18px; --radius-xl:24px;
     }
+    html[data-theme="dark"]{
+      color-scheme:dark;
+      --brand:#0f766e;
+      --brand-strong:#0d8a80;
+      --brand-ink:#43cdbc;
+      --brand-soft:rgba(45,212,191,.13);
+      --brand-soft-line:rgba(45,212,191,.28);
+      --hero-grad:linear-gradient(118deg,#0d5f57 0%,#0a4a48 52%,#0b3d4e 100%);
+      --ring-c:rgba(45,212,191,.30);
+      --bg:#0b1417;
+      --surface:#111e22;
+      --surface-2:#15262b;
+      --surface-3:#1a2f35;
+      --ink:#e7f1ef;
+      --ink-2:#c3d2cf;
+      --muted:#93a9a7;
+      --faint:#6e8683;
+      --line:#20343a;
+      --line-strong:#2c454c;
+      --ok-bg:rgba(56,199,124,.13);  --ok-ink:#63d795;  --ok-line:rgba(56,199,124,.32); --ok-fill:#1d9d59;
+      --warn-bg:rgba(240,177,58,.13);--warn-ink:#e9b45c;--warn-line:rgba(240,177,58,.32);
+      --bad-bg:rgba(244,98,98,.13);  --bad-ink:#f08a8a; --bad-line:rgba(244,98,98,.34);
+      --info-bg:rgba(94,158,244,.13);--info-ink:#8db8f2;--info-line:rgba(94,158,244,.32);
+      --vio-bg:rgba(154,116,240,.14);--vio-ink:#b79bf0; --vio-line:rgba(154,116,240,.32);
+      --chip-bg:rgba(45,212,191,.10); --chip-ink:#66cfc1; --chip-line:rgba(45,212,191,.22);
+      --chart-hi:#37cbb8; --chart-lo:#0f8a7e;
+      --sk-a:#1a2b30; --sk-b:#22383e;
+      --plat-cw:#ff8a2a; --plat-cw-tint:rgba(255,138,42,.07);  --plat-cw-chip:rgba(255,138,42,.16); --plat-cw-ink:#ffb277;
+      --plat-cc:#f0648a; --plat-cc-tint:rgba(240,100,138,.07); --plat-cc-chip:rgba(240,100,138,.16);--plat-cc-ink:#f7a2ba;
+      --plat-la:#5ea0ef; --plat-la-tint:rgba(94,160,239,.07);  --plat-la-chip:rgba(94,160,239,.16); --plat-la-ink:#a3c8f6;
+      --plat-uw:#3fc82c; --plat-uw-tint:rgba(63,200,44,.07);   --plat-uw-chip:rgba(63,200,44,.16);  --plat-uw-ink:#8fe083;
+      --shadow-1:0 1px 2px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.25);
+      --shadow-2:0 6px 20px rgba(0,0,0,.42), 0 2px 6px rgba(0,0,0,.30);
+      --shadow-3:0 24px 60px rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.35);
+    }
+
+    /* ---------------- base ---------------- */
     *{box-sizing:border-box;}
     html,body{margin:0;}
+    [hidden]{display:none !important;}
     body{
-      font-family:system-ui,-apple-system,"Segoe UI","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
-      color:var(--ink); background:var(--bg);
-      min-height:100dvh; line-height:1.6;
-      -webkit-font-smoothing:antialiased;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",
+        "Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;
+      font-size:15px; line-height:1.65; color:var(--ink);
+      background:
+        radial-gradient(1000px 540px at 100% -180px, var(--brand-soft), transparent 60%),
+        var(--bg);
+      background-repeat:no-repeat;
+      min-height:100dvh;
+      -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+      letter-spacing:.002em;
     }
-    .wrap{max-width:860px; margin:0 auto; padding:20px 16px 64px;}
+    h1,h2,h3{font-feature-settings:"palt"; letter-spacing:.01em;}
+    ::selection{background:var(--ring-c);}
+    a{color:var(--brand-ink);}
+    a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible,
+    select:focus-visible, summary:focus-visible, [tabindex]:focus-visible{
+      outline:2px solid var(--brand-ink); outline-offset:2px; border-radius:8px;
+    }
+    @media (prefers-reduced-motion:reduce){
+      *{animation-duration:.001ms !important; transition-duration:.001ms !important; scroll-behavior:auto !important;}
+    }
 
-    header.app{margin-bottom:18px;}
-    header.app h1{font-size:22px; margin:0 0 4px; letter-spacing:.01em;}
-    header.app .sub{color:var(--muted); font-size:13.5px; margin:0;}
-
-    /* ---- generic card / panel ---- */
-    .panel{
-      background:var(--card); border:1px solid var(--line-strong);
-      border-radius:12px; padding:18px; margin:0 0 22px; box-shadow:var(--shadow);
-    }
-    .panel-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:0 0 14px;}
-    .panel-head h2{font-size:16px; margin:0;}
-    .panel-head .sub{color:var(--muted); font-size:12.5px;}
-
-    /* ---- dashboard ---- */
-    .dash-hero{
-      display:flex; flex-wrap:wrap; gap:16px 28px; align-items:flex-end; margin:0 0 14px;
-    }
-    .hero-item .lbl{font-size:12.5px; color:var(--muted); font-weight:600; display:block; margin-bottom:2px;}
-    .hero-item .big{font-size:30px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; color:var(--green);}
-    .hero-item .big.count{color:var(--teal-d);}
-    .hero-item .big small{font-size:15px; font-weight:700; color:var(--muted); margin-left:2px;}
-    .dash-stats{
-      display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr));
-      gap:10px; margin-top:6px;
-    }
-    .stat{
-      border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fcfcfb;
-      display:flex; flex-direction:column; gap:2px;
-    }
-    .stat .n{font-size:20px; font-weight:800; font-variant-numeric:tabular-nums;}
-    .stat .t{font-size:12px; color:var(--muted); font-weight:600;}
-    .stat.s-applied{border-color:#99f6e4;} .stat.s-applied .n{color:#0f766e;}
-    .stat.s-won{border-color:#bbf7d0;}     .stat.s-won .n{color:var(--green);}
-    .stat.s-delivering{border-color:#fde68a;} .stat.s-delivering .n{color:#92651a;}
-    .stat.s-done{border-color:#ddd6fe;}    .stat.s-done .n{color:#6d28d9;}
-    .dash-loading,.dash-error{font-size:13.5px; color:var(--muted);}
-    .dash-error{color:var(--bad-ink);}
-    .dev-tag{
-      display:inline-block; background:#eef6ff; border:1px solid #cfe3ff; color:#1d4ed8;
-      border-radius:999px; padding:2px 9px; font-size:11px; font-weight:700; margin-left:8px; vertical-align:1px;
-    }
-    .dev-tag[hidden]{display:none;}  /* keep the hidden attribute effective over display:inline-block */
-    .mini-btn{
-      appearance:none; border:1px solid var(--line-strong); background:#fff; color:var(--ink);
-      font:inherit; font-size:12.5px; font-weight:600; padding:5px 11px; border-radius:8px; cursor:pointer;
-    }
-    .mini-btn:hover{background:#f8fafa; border-color:var(--teal);}
-
-    /* ---- monthly earnings bar chart (報酬 tab) ---- */
-    .chart-block{margin:18px 0 0; padding-top:14px; border-top:1px dashed var(--line);}
-    .chart-h{font-size:13px; margin:0 0 12px; color:var(--muted); font-weight:700;}
-    .chart-empty{font-size:13px; color:var(--muted); margin:0; padding:8px 0;}
-    .barchart{display:flex; align-items:flex-end; gap:10px; padding:4px 2px 0; overflow-x:auto; -webkit-overflow-scrolling:touch;}
-    .bar-col{flex:1 1 0; min-width:36px; display:flex; flex-direction:column; align-items:center; gap:6px;}
-    .bar-val{font-size:11px; font-weight:800; color:var(--green); font-variant-numeric:tabular-nums; white-space:nowrap;}
-    .bar-wrap{display:flex; align-items:flex-end; height:120px; width:100%;}
-    .bar{width:100%; max-width:46px; margin:0 auto; background:linear-gradient(180deg,#2dd4bf,#0f8e80); border-radius:6px 6px 0 0; min-height:3px;}
-    .bar.zero{background:var(--line-strong);}
-    .bar-lbl{font-size:11px; color:var(--muted); white-space:nowrap;}
-
-    /* ---- onboarding form ---- */
-    .form-grid{display:flex; flex-direction:column; gap:16px;}
-    /* keep the [hidden] attribute effective over the .form-grid display:flex
-       (so collapsing the form after a search actually hides it) */
-    #profileForm[hidden]{display:none;}
-    .fld{display:flex; flex-direction:column; gap:6px;}
-    .fld > label{font-weight:600; font-size:14px;}
-    .fld .help{font-size:12px; color:var(--muted); line-height:1.5;}
-    .fld input[type="text"], .fld input[type="number"], .fld textarea, .fld select{
-      width:100%; font:inherit; line-height:1.6; color:var(--ink);
-      border:1px solid var(--line-strong); border-radius:10px; padding:11px 13px; background:#fcfcfb;
-    }
-    .fld textarea{resize:vertical; min-height:84px;}
-    .fld textarea.tall{min-height:120px;}
-    .fld input:focus, .fld textarea:focus, .fld select:focus{
-      outline:2px solid var(--teal); outline-offset:1px; border-color:var(--teal);
-    }
-    .fld .suffix-wrap{display:flex; align-items:center; gap:8px;}
-    .fld .suffix-wrap input{max-width:200px;}
-    .fld .suffix-wrap .suffix{font-size:13.5px; color:var(--muted); font-weight:600;}
-
-    /* platform picker (対象サービス・複数選択可) */
-    .plat-grid{display:flex; flex-wrap:wrap; gap:10px;}
-    .plat{
-      position:relative; display:flex; align-items:center; gap:9px; cursor:pointer;
-      border:1px solid var(--line-strong); border-radius:10px; background:#fff;
-      padding:10px 15px 10px 13px; font-size:14px; font-weight:600; color:var(--ink);
-      transition:border-color .15s ease, background .15s ease, box-shadow .15s ease;
-    }
-    .plat:hover{border-color:var(--teal);}
-    .plat input{position:absolute; opacity:0; width:0; height:0;}
-    .plat .box{
-      width:18px; height:18px; flex:none; border-radius:5px;
-      border:1.5px solid var(--line-strong); background:#fff;
-      display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px;
-      transition:background .15s ease, border-color .15s ease;
-    }
-    .plat .box::after{content:"✓"; opacity:0; transform:scale(.6); transition:opacity .12s ease, transform .12s ease;}
-    .plat:has(input:checked){
-      border-color:var(--teal); background:#f0fbf9; box-shadow:inset 0 0 0 1px var(--teal);
-    }
-    .plat:has(input:checked) .box{background:var(--teal); border-color:var(--teal);}
-    .plat:has(input:checked) .box::after{opacity:1; transform:scale(1);}
-    .plat:has(input:focus-visible){outline:2px solid var(--teal); outline-offset:2px;}
-    .plat .en{font-size:11px; font-weight:600; color:var(--muted); margin-left:1px;}
-    .plat.disabled{opacity:.5; cursor:not-allowed; background:#f3f4f6;}
-    .plat.disabled:hover{border-color:var(--line-strong);}
-    .plat.disabled .box{background:#e5e7eb; border-color:var(--line-strong);}
-
-    /* per-service profile override (optional, collapsed; only shown when 2+
-       services are selected — keeps the single-service default view clean) */
-    .plat-overrides{display:flex; flex-direction:column; gap:8px; margin-top:6px;}
-    .plat-overrides:empty{display:none;}
-    .plat-overrides .ov-intro{font-size:12px; color:var(--muted); margin:2px 0 0;}
-    details.plat-override{border:1px solid var(--line); border-radius:9px; background:#fcfcfb;}
-    details.plat-override > summary{
-      cursor:pointer; list-style:none; display:flex; align-items:center; gap:8px;
-      padding:9px 12px; font-size:12.5px; font-weight:600; color:var(--muted);
-    }
-    details.plat-override > summary::-webkit-details-marker{display:none;}
-    details.plat-override > summary .chev{transition:transform .15s ease; font-size:10px;}
-    details.plat-override[open] > summary .chev{transform:rotate(90deg);}
-    details.plat-override > summary .ov-on{
-      display:none; margin-left:auto; color:var(--teal-d); font-weight:700; font-size:11.5px;
-    }
-    details.plat-override.filled > summary{color:var(--ink);}
-    details.plat-override.filled > summary .ov-on{display:inline;}
-    .plat-override .ov-body{padding:0 12px 12px;}
-    .plat-override .ov-help{font-size:11.5px; color:var(--muted); margin:0 0 6px; line-height:1.5;}
-    .plat-override textarea{
-      width:100%; font:inherit; line-height:1.6; color:var(--ink);
-      border:1px solid var(--line-strong); border-radius:8px; padding:9px 11px; background:#fff;
-      resize:vertical; min-height:64px;
-    }
-    .plat-override textarea:focus{outline:2px solid var(--teal); outline-offset:1px; border-color:var(--teal);}
-
-    /* skill picker (得意分野/スキル・選択式・複数可) — the PRIMARY way to set
-       skills: a curated set of common crowdsourcing skills as compact pill chips,
-       grouped under small group labels, plus an optional free-text box for the
-       long tail. Real checkboxes (name="skill") keep it accessible + keyboard-
-       navigable AND form-integrated, so the existing form-level change listener
-       auto-persists exactly like the platform picker. Selected = teal fill (the
-       app accent) — no extra glyph, so selecting never reflows the wrapping row.
-       The effective skills value stays a clean comma-joined string (collectSkills),
-       so the backend scorer contract is unchanged. */
-    .skill-picker{display:flex; flex-direction:column; gap:12px; margin:2px 0 2px;}
-    .skill-group{display:flex; flex-direction:column; gap:7px;}
-    .skill-group .sg-label{font-size:11.5px; font-weight:700; color:var(--muted); letter-spacing:.02em;}
-    .skill-chips{display:flex; flex-wrap:wrap; gap:7px;}
-    .skill-chip{
-      position:relative; display:inline-flex; align-items:center; cursor:pointer;
-      border:1px solid var(--line-strong); border-radius:999px; background:#fff;
-      padding:6px 13px; font-size:13px; font-weight:600; color:var(--ink); line-height:1.3;
-      transition:border-color .15s ease, background .15s ease, color .15s ease;
-    }
-    .skill-chip:hover{border-color:var(--teal);}
-    .skill-chip input{position:absolute; opacity:0; width:0; height:0;}
-    .skill-chip:has(input:checked){background:var(--teal); border-color:var(--teal); color:#fff;}
-    .skill-chip:has(input:focus-visible){outline:2px solid var(--teal); outline-offset:2px;}
-    .skill-other{display:flex; flex-direction:column; gap:5px; margin-top:2px;}
-    .skill-other .skill-other-lbl{font-size:12.5px; font-weight:600; color:var(--muted);}
-
-    /* segmented radio (個人 / 法人) */
-    .seg{display:inline-flex; border:1px solid var(--line-strong); border-radius:10px; overflow:hidden; background:#fff;}
-    .seg label{
-      position:relative; cursor:pointer; padding:9px 20px; font-size:14px; font-weight:600; color:var(--muted);
-      display:flex; align-items:center; gap:6px;
-    }
-    .seg label + label{border-left:1px solid var(--line-strong);}
-    .seg input{position:absolute; opacity:0; width:0; height:0;}
-    .seg label:has(input:checked){background:var(--teal); color:#fff;}
-    .seg label:has(input:focus-visible){outline:2px solid var(--teal); outline-offset:2px;}
-
-    .form-foot{
-      display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px; margin-top:4px;
-      padding-top:16px; border-top:1px dashed var(--line);
-    }
-    button#run{
+    /* ---------------- primitives: buttons ---------------- */
+    .btn-primary{
       appearance:none; border:0; cursor:pointer;
-      background:var(--teal); color:#fff; font:inherit; font-weight:700;
-      padding:12px 24px; border-radius:9px; box-shadow:var(--shadow);
-      transition:background .15s ease;
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      background:var(--brand); color:#fff; font:inherit; font-weight:800; font-size:14px;
+      padding:12px 20px; border-radius:12px;
+      box-shadow:0 6px 16px var(--ring-c);
+      transition:background .15s ease, transform .08s ease, box-shadow .15s ease;
     }
-    button#run:hover:not(:disabled){background:var(--teal-d);}
-    button#run:disabled{opacity:.6; cursor:progress;}
-    .saved-toast{
-      font-size:13px; color:var(--green); font-weight:700; opacity:0; transition:opacity .2s ease;
+    .btn-primary:hover:not(:disabled){background:var(--brand-strong); transform:translateY(-1px);}
+    .btn-primary:active:not(:disabled){transform:none;}
+    .btn-primary:disabled{opacity:.6; cursor:progress;}
+    .btn-primary.sm{padding:9px 15px; font-size:13.5px; border-radius:10px;}
+    .btn-primary .ico{width:16px; height:16px;}
+    .mini-btn{
+      appearance:none; cursor:pointer; font:inherit; font-size:12.5px; font-weight:700;
+      display:inline-flex; align-items:center; gap:6px;
+      border:1px solid var(--line-strong); background:var(--surface); color:var(--ink-2);
+      padding:8px 13px; border-radius:10px;
+      transition:background .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease, transform .08s ease;
     }
-    .saved-toast.show{opacity:1;}
+    .mini-btn:hover{border-color:var(--brand-ink); color:var(--brand-ink); box-shadow:var(--shadow-1);}
+    .mini-btn:active{transform:scale(.985);}
+    .icon-btn{
+      appearance:none; cursor:pointer; border:1px solid var(--line-strong); background:var(--surface);
+      color:var(--ink-2); width:38px; height:38px; border-radius:11px;
+      display:inline-flex; align-items:center; justify-content:center; flex:none;
+      transition:border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .08s ease;
+    }
+    .icon-btn:hover{border-color:var(--brand-ink); color:var(--brand-ink); box-shadow:var(--shadow-1);}
+    .icon-btn:active{transform:scale(.95);}
+    .icon-btn svg{width:17px; height:17px;}
+    .linklike{
+      appearance:none; border:0; background:transparent; cursor:pointer;
+      font:inherit; font-size:12.5px; font-weight:700; color:var(--brand-ink); padding:6px 8px; border-radius:8px;
+    }
+    .linklike:hover{text-decoration:underline;}
+    .ico{width:15px; height:15px; flex:none;}
+
+    /* theme toggle: show sun in dark (tap → light), moon in light */
+    .theme-toggle .ico-sun{display:none;}
+    html[data-theme="dark"] .theme-toggle .ico-sun{display:block;}
+    html[data-theme="dark"] .theme-toggle .ico-moon{display:none;}
+
+    /* ---------------- primitives: spinner / toast / notes ---------------- */
     .spinner{
       display:inline-block; width:14px; height:14px; margin-right:8px; vertical-align:-2px;
       border:2px solid rgba(255,255,255,.5); border-top-color:#fff; border-radius:50%;
       animation:spin .7s linear infinite;
     }
-    .spinner.sm{width:12px; height:12px; border-color:rgba(20,184,166,.4); border-top-color:var(--teal); margin-right:6px;}
+    .spinner.sm{width:12px; height:12px; border-color:var(--ring-c); border-top-color:var(--brand-ink); margin-right:6px;}
     @keyframes spin{to{transform:rotate(360deg);}}
-
-    /* ---- status / error ---- */
+    .saved-toast{
+      font-size:13px; color:var(--ok-ink); font-weight:700; opacity:0; transform:translateY(3px);
+      transition:opacity .2s ease, transform .2s ease;
+    }
+    .saved-toast.show{opacity:1; transform:none;}
     .error{
       background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad-ink);
-      border-radius:10px; padding:12px 14px; margin:0 0 18px;
+      border-radius:var(--radius); padding:13px 15px; margin:0 0 18px;
     }
     .error b{display:block; margin-bottom:2px;}
+    .error .err-msg{margin:0 0 8px;}
+    .error .err-detail{font-size:12px; opacity:.8; margin:0 0 10px; overflow-wrap:anywhere;}
+    .error .retry-btn{margin-top:2px;}
     .devnote{
-      background:#eef6ff; border:1px solid #cfe3ff; color:#1d4ed8;
-      border-radius:8px; padding:8px 12px; margin:0 0 16px; font-size:13px;
+      background:var(--info-bg); border:1px solid var(--info-line); color:var(--info-ink);
+      border-radius:var(--radius-s); padding:9px 13px; margin:0 0 16px; font-size:13px;
+    }
+    .dev-tag{
+      display:inline-block; background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn-ink);
+      border-radius:999px; padding:2px 9px; font-size:11px; font-weight:700; margin-left:8px; vertical-align:2px;
     }
 
-    /* ---- profile summary chips ---- */
-    .summary{
-      background:var(--card); border:1px solid var(--line-strong);
-      border-radius:12px; padding:14px 16px; margin:0 0 22px; box-shadow:var(--shadow);
+    /* ---------------- boot loading ---------------- */
+    .boot-loading{
+      min-height:100dvh; display:flex; align-items:center; justify-content:center;
+      gap:10px; color:var(--muted); font-size:14px; font-weight:600;
     }
-    .summary h2{font-size:14px; margin:0 0 10px; color:var(--muted); font-weight:700;}
+
+    /* ================================================================
+       auth screens (login / register + webhook gate)
+       ================================================================ */
+    .auth-screen{
+      min-height:100dvh; display:flex; align-items:center; justify-content:center;
+      padding:28px 16px;
+      background:
+        radial-gradient(1100px 620px at 50% -280px, var(--brand-soft), transparent 62%),
+        var(--bg);
+    }
+    .auth-stage{
+      display:grid; grid-template-columns:1fr; width:100%; max-width:960px;
+      border-radius:var(--radius-xl); overflow:hidden;
+      border:1px solid var(--line); box-shadow:var(--shadow-3); background:var(--surface);
+    }
+    .auth-hero{
+      display:none; position:relative; background:var(--hero-grad); color:#fff; padding:44px 40px;
+    }
+    .auth-hero::after{
+      content:""; position:absolute; inset:auto -80px -120px auto; width:340px; height:340px;
+      border-radius:50%; background:rgba(255,255,255,.07); pointer-events:none;
+    }
+    .ah-brand{display:flex; align-items:center; gap:11px; font-size:17px; font-weight:800; margin:0 0 34px;}
+    .ah-brand img{width:38px; height:38px; border-radius:11px; box-shadow:0 4px 14px rgba(0,0,0,.25); background:#fff;}
+    .auth-hero h2{font-size:27px; line-height:1.45; font-weight:800; margin:0 0 14px;}
+    .auth-hero p{font-size:13.5px; line-height:1.8; color:rgba(255,255,255,.86); margin:0 0 26px; max-width:38ch;}
+    .ah-points{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:13px;}
+    .ah-points li{display:flex; align-items:flex-start; gap:10px; font-size:13.5px; font-weight:600; color:rgba(255,255,255,.94);}
+    .ah-points svg{width:18px; height:18px; flex:none; margin-top:2px; color:#7ce8d8;}
+    @media (min-width:900px){
+      .auth-stage{grid-template-columns:1.05fr .95fr;}
+      .auth-hero{display:block;}
+    }
+    .auth-card{width:100%; background:var(--surface); padding:34px 30px 30px;}
+    /* standalone card (webhook gate) — no hero stage around it */
+    .auth-screen > .auth-card{
+      max-width:440px; border:1px solid var(--line); border-radius:var(--radius-xl); box-shadow:var(--shadow-3);
+    }
+    .auth-brand{text-align:center; margin:0 0 20px;}
+    .auth-brand .logo{
+      width:56px; height:56px; border-radius:15px; margin:0 auto 10px; display:block;
+      box-shadow:var(--shadow-2); background:#fff; object-fit:contain;
+    }
+    .auth-brand h1{font-size:22px; margin:0 0 4px; font-weight:800;}
+    .auth-brand p{color:var(--muted); font-size:13.5px; margin:0 auto; line-height:1.6; max-width:34ch;}
+    .auth-tabs{display:flex; gap:4px; background:var(--surface-3); border-radius:13px; padding:5px; margin:0 0 18px;}
+    .auth-tabs button{
+      flex:1 1 0; appearance:none; border:0; background:transparent; font:inherit; font-weight:700;
+      font-size:14px; color:var(--muted); padding:10px 6px; border-radius:9px; cursor:pointer;
+      transition:background .15s ease, color .15s ease;
+    }
+    .auth-tabs button[aria-selected="true"]{background:var(--surface); color:var(--brand-ink); box-shadow:var(--shadow-1);}
+    .auth-form{display:flex; flex-direction:column; gap:14px;}
+    .auth-form .fld > label{font-weight:600; font-size:13.5px;}
+    .auth-form input{
+      width:100%; font:inherit; line-height:1.6; color:var(--ink);
+      border:1px solid var(--line-strong); border-radius:11px; padding:12px 14px; background:var(--surface-2);
+      transition:border-color .15s ease, box-shadow .15s ease;
+    }
+    .auth-form input:focus{outline:none; border-color:var(--brand-ink); box-shadow:0 0 0 3px var(--ring-c);}
+    .auth-submit{
+      appearance:none; border:0; cursor:pointer; width:100%;
+      background:var(--brand); color:#fff; font:inherit; font-weight:800; font-size:15px;
+      padding:14px 18px; border-radius:12px; box-shadow:0 6px 16px var(--ring-c); margin-top:2px;
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      transition:background .15s ease, transform .08s ease, box-shadow .15s ease;
+    }
+    .auth-submit:hover:not(:disabled){background:var(--brand-strong); transform:translateY(-1px);}
+    .auth-submit:active:not(:disabled){transform:none;}
+    .auth-submit:disabled{opacity:.65; cursor:progress;}
+    .auth-err{
+      background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad-ink);
+      border-radius:10px; padding:10px 13px; font-size:13px; line-height:1.5; margin:0 0 14px;
+    }
+    .auth-or{
+      display:flex; align-items:center; gap:12px; color:var(--muted); font-size:12.5px;
+      font-weight:600; margin:18px 0;
+    }
+    .auth-or::before, .auth-or::after{content:""; flex:1 1 0; height:1px; background:var(--line-strong);}
+    .discord-btn{
+      appearance:none; border:0; cursor:pointer; width:100%;
+      background:#5865F2; color:#fff; font:inherit; font-weight:700; font-size:14.5px;
+      padding:14px 18px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; gap:10px;
+      box-shadow:0 6px 16px rgba(88,101,242,.30);
+      transition:background .15s ease, transform .08s ease, box-shadow .15s ease;
+    }
+    .discord-btn:hover{background:#4752c4; transform:translateY(-1px);}
+    .discord-btn svg{width:21px; height:21px; flex:none;}
+    .auth-foot{text-align:center; color:var(--muted); font-size:11.5px; line-height:1.7; margin:18px 0 0;}
+    .gate-help{margin-top:12px; color:var(--muted); font-size:12.5px; line-height:1.7;}
+
+    /* ================================================================
+       app shell: sidebar (PC) + topbar + main + bottom tabbar (mobile)
+       ================================================================ */
+    #appRoot{min-height:100dvh;}
+    .side{display:none;}
+    .main{min-width:0;}
+
+    /* ----- topbar ----- */
+    header.app{
+      position:sticky; top:0; z-index:40;
+      background:var(--bg);
+      background:color-mix(in srgb, var(--bg) 82%, transparent);
+      -webkit-backdrop-filter:saturate(150%) blur(14px); backdrop-filter:saturate(150%) blur(14px);
+      border-bottom:1px solid var(--line);
+      padding:10px clamp(14px, 3vw, 32px);
+    }
+    .app-head-row{
+      display:flex; align-items:center; justify-content:space-between; gap:14px;
+      max-width:1160px; margin:0 auto;
+    }
+    .titles{display:flex; align-items:center; gap:12px; min-width:0; flex:1 1 auto;}
+    .tb-logo{width:32px; height:32px; border-radius:9px; flex:none; box-shadow:var(--shadow-1);}
+    .tb-txt{min-width:0;}
+    header.app h1{font-size:17.5px; font-weight:800; margin:0; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    header.app .sub{color:var(--muted); font-size:11.5px; margin:1px 0 0; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .acct-bar{display:flex; align-items:center; gap:9px; flex:0 0 auto;}
+    .acct-chip{display:flex; align-items:center; gap:9px; min-width:0;}
+    .acct-avatar{
+      width:34px; height:34px; border-radius:50%; flex:none;
+      background:var(--hero-grad); color:#fff; font-size:15px; font-weight:800;
+      display:inline-flex; align-items:center; justify-content:center; box-shadow:var(--shadow-1);
+    }
+    .acct-id{display:flex; flex-direction:column; align-items:flex-start; line-height:1.3; min-width:0;}
+    .acct-id .acct-name{font-size:12.5px; font-weight:700; color:var(--ink); max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+    .acct-id .acct-email{font-size:11px; color:var(--muted); max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+    .acct-actions{display:flex; gap:6px; flex:none;}
+
+    /* ----- content column ----- */
+    .content{max-width:1160px; margin:0 auto; padding:20px clamp(14px, 3vw, 32px) calc(92px + env(safe-area-inset-bottom));}
+    .screen{animation:screenIn .22s ease;}
+    @keyframes screenIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+    /* ----- sidebar (>=1024px) ----- */
+    @media (min-width:1024px){
+      #appRoot{display:grid; grid-template-columns:250px minmax(0,1fr); align-items:start;}
+      .side{
+        display:flex; flex-direction:column; gap:8px;
+        position:sticky; top:0; height:100dvh; overflow:auto;
+        padding:20px 14px 18px; border-right:1px solid var(--line);
+        background:var(--surface);
+      }
+      .content{padding-bottom:60px;}
+      .tabbar{display:none !important;}
+      .tb-logo{display:none;}
+    }
+    .brand{display:flex; align-items:center; gap:11px; padding:4px 8px 16px;}
+    .brand-logo{width:38px; height:38px; border-radius:11px; box-shadow:var(--shadow-1);}
+    .brand-t{display:flex; flex-direction:column; line-height:1.25;}
+    .brand-t strong{font-size:16.5px; font-weight:800; letter-spacing:.01em;}
+    .brand-t span{font-size:10.5px; color:var(--muted); font-weight:600;}
+    .nav{display:flex; flex-direction:column; gap:3px;}
+    .nav-btn{
+      appearance:none; border:0; background:transparent; cursor:pointer; text-align:left;
+      display:flex; align-items:center; gap:11px; width:100%;
+      font:inherit; font-size:13.5px; font-weight:700; color:var(--muted);
+      padding:11px 13px; border-radius:12px; position:relative;
+      transition:background .15s ease, color .15s ease;
+    }
+    .nav-btn svg{width:18px; height:18px; flex:none;}
+    .nav-btn:hover{background:var(--surface-3); color:var(--ink);}
+    .nav-btn.active{background:var(--brand-soft); color:var(--brand-ink); box-shadow:inset 0 0 0 1px var(--brand-soft-line);}
+    .nav-badge{
+      margin-left:auto; min-width:21px; height:21px; padding:0 7px; border-radius:999px;
+      background:var(--surface-3); color:var(--muted); font-size:11.5px; font-weight:800;
+      display:inline-flex; align-items:center; justify-content:center; font-variant-numeric:tabular-nums;
+    }
+    .nav-badge:empty{display:none;}
+    .nav-btn.active .nav-badge{background:var(--brand); color:#fff;}
+    .alert-dot{width:8px; height:8px; border-radius:50%; background:var(--bad-ink); flex:none;}
+    .side-foot{margin-top:auto; padding:14px 10px 2px; border-top:1px dashed var(--line);}
+    .side-note{font-size:11px; color:var(--faint); line-height:1.7; margin:0;}
+
+    /* ----- bottom tabbar (mobile / tablet) ----- */
+    .tabbar{
+      position:fixed; left:0; right:0; bottom:0; z-index:50;
+      display:grid; grid-template-columns:repeat(5,1fr);
+      background:var(--surface);
+      background:color-mix(in srgb, var(--surface) 92%, transparent);
+      -webkit-backdrop-filter:saturate(150%) blur(14px); backdrop-filter:saturate(150%) blur(14px);
+      border-top:1px solid var(--line);
+      padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .tabbar button{
+      appearance:none; border:0; background:transparent; cursor:pointer;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+      font:inherit; font-size:10.5px; font-weight:700; color:var(--muted);
+      min-height:52px; border-radius:12px; position:relative;
+      transition:color .15s ease, background .15s ease;
+    }
+    .tabbar button svg{width:21px; height:21px;}
+    .tabbar button.active{color:var(--brand-ink); background:var(--brand-soft);}
+    .tabbar .alert-dot{position:absolute; top:7px; right:calc(50% - 16px);}
+
+    /* ================================================================
+       screen: home cockpit
+       ================================================================ */
+    .home-hero{
+      position:relative; overflow:hidden; background:var(--hero-grad); color:#fff;
+      border-radius:var(--radius-xl); padding:24px 26px;
+      display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap;
+      box-shadow:var(--shadow-2);
+    }
+    .home-hero::after{
+      content:""; position:absolute; right:-70px; top:-110px; width:280px; height:280px;
+      border-radius:50%; background:rgba(255,255,255,.08); pointer-events:none;
+    }
+    .hh-txt{min-width:0;}
+    .hh-date{font-size:12px; font-weight:700; color:rgba(255,255,255,.72); margin:0 0 4px; font-variant-numeric:tabular-nums;}
+    .hh-greet{font-size:22px; font-weight:800; margin:0 0 6px; line-height:1.4; overflow-wrap:anywhere;}
+    .hh-sub{font-size:12.5px; color:rgba(255,255,255,.85); margin:0; max-width:52ch; line-height:1.7;}
+    .hh-cta{position:relative; z-index:1; background:#fff; color:var(--brand-strong); box-shadow:0 8px 22px rgba(0,0,0,.22); flex:none;}
+    .hh-cta:hover:not(:disabled){background:#f0faf8; transform:translateY(-1px);}
+    html[data-theme="dark"] .hh-cta{color:#0b5d56;}
+
+    .kpis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:16px 0 18px;}
+    .kpi{
+      background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+      padding:14px 16px 12px; display:flex; flex-direction:column; gap:3px; box-shadow:var(--shadow-1);
+    }
+    .kpi-l{font-size:11.5px; color:var(--muted); font-weight:700;}
+    .kpi-v{font-size:23px; font-weight:800; line-height:1.2; font-variant-numeric:tabular-nums; color:var(--ink); overflow-wrap:anywhere;}
+    .kpi-v small{font-size:12px; font-weight:700; color:var(--muted); margin-left:2px;}
+    .kpi.k-earn .kpi-v{color:var(--ok-ink);}
+    .kpi.k-active .kpi-v{color:var(--brand-ink);}
+    .kpi.k-wait .kpi-v{color:var(--warn-ink);}
+    .kpi.k-done .kpi-v{color:var(--vio-ink);}
+
+    .home-cols{display:grid; grid-template-columns:1fr; gap:14px;}
+    @media (min-width:1024px){ .home-cols{grid-template-columns:1.35fr 1fr;} }
+    .home-block{
+      background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-l);
+      padding:18px; box-shadow:var(--shadow-1); min-width:0;
+    }
+    .hb-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 12px;}
+    .hb-head h3{font-size:15px; font-weight:800; margin:0; display:flex; align-items:center; gap:8px;}
+    .hb-head h3 svg{width:17px; height:17px; color:var(--brand-ink);}
+    .match-row{
+      appearance:none; border:1px solid var(--line); background:var(--surface-2); cursor:pointer;
+      display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+      font:inherit; padding:12px 13px; border-radius:13px; margin:0 0 9px; color:var(--ink);
+      transition:border-color .15s ease, box-shadow .15s ease, transform .12s ease;
+    }
+    .match-row:last-child{margin-bottom:0;}
+    .match-row:hover{border-color:var(--brand-ink); box-shadow:var(--shadow-1); transform:translateY(-1px);}
+    .mr-main{min-width:0; flex:1 1 auto; display:flex; flex-direction:column; gap:3px;}
+    .mr-title{
+      font-size:13.5px; font-weight:700; line-height:1.45;
+      display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+    }
+    .mr-sub{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); flex-wrap:wrap;}
+    .mr-go{color:var(--faint); font-weight:800; flex:none;}
+    .alert-row{
+      appearance:none; width:100%; text-align:left; cursor:pointer; font:inherit;
+      display:flex; flex-direction:column; gap:2px; padding:11px 13px; margin:0 0 9px;
+      border-radius:12px; border:1px solid var(--warn-line); border-left-width:4px;
+      background:var(--warn-bg); color:var(--ink);
+      transition:box-shadow .15s ease, transform .12s ease;
+    }
+    .alert-row:last-child{margin-bottom:0;}
+    .alert-row:hover{box-shadow:var(--shadow-1); transform:translateY(-1px);}
+    .alert-row.a-bad{border-color:var(--bad-line); border-left-color:var(--bad-ink); background:var(--bad-bg);}
+    .alert-row.a-warn{border-left-color:var(--warn-ink);}
+    .ar-t{font-size:13px; font-weight:700; line-height:1.45; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+    .ar-m{font-size:12px; font-weight:600;}
+    .alert-row.a-bad .ar-m{color:var(--bad-ink);}
+    .alert-row.a-warn .ar-m{color:var(--warn-ink);}
+    .alert-none{
+      margin:0; padding:20px 14px; text-align:center; color:var(--muted); font-size:13px;
+      border:1px dashed var(--line-strong); border-radius:12px;
+    }
+    .home-cta{
+      display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;
+      padding:22px 14px; border:1px dashed var(--line-strong); border-radius:14px;
+    }
+    .home-cta .hc-t{font-size:14.5px; font-weight:800; margin:0; color:var(--ink);}
+    .home-cta .hc-m{font-size:12.5px; color:var(--muted); margin:0 0 10px; max-width:40ch; line-height:1.7;}
+
+    /* ================================================================
+       screen: jobs (search + recommend list)
+       ================================================================ */
+    .jobs-toolbar{
+      display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+      margin:0 0 16px;
+    }
+    .jt-note{font-size:12.5px; color:var(--muted); margin:0; max-width:60ch; line-height:1.6;}
+    .jt-actions{display:flex; gap:8px; flex:none; align-items:center;}
+
+    .summary{
+      background:var(--surface); border:1px solid var(--line);
+      border-radius:var(--radius-l); padding:15px 16px; margin:0 0 18px; box-shadow:var(--shadow-1);
+    }
+    .summary h2{font-size:12.5px; margin:0 0 10px; color:var(--muted); font-weight:800; letter-spacing:.03em;}
     .sum-row{display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center;}
     .sum-group{display:flex; flex-wrap:wrap; align-items:center; gap:6px;}
-    .sum-group .lbl{font-size:12.5px; color:var(--muted); font-weight:600;}
+    .sum-group .lbl{font-size:12px; color:var(--muted); font-weight:700;}
     .tag{
       display:inline-block; background:var(--chip-bg); color:var(--chip-ink);
-      border:1px solid #d7e6e3; border-radius:999px;
-      padding:3px 11px; font-size:12.5px; font-weight:600;
+      border:1px solid var(--chip-line); border-radius:999px;
+      padding:3px 11px; font-size:12.5px; font-weight:600; line-height:1.5;
     }
     .tag.ng{background:var(--bad-bg); color:var(--bad-ink); border-color:var(--bad-line);}
-    .tag.rate{background:#ecfdf5; color:var(--green); border-color:#bbf7d0;}
+    .tag.rate{background:var(--ok-bg); color:var(--ok-ink); border-color:var(--ok-line);}
     .tag.empty{background:transparent; border:1px dashed var(--line-strong); color:var(--muted); font-weight:500;}
 
-    /* ---- tabbed lifecycle view ---- */
-    .tabview[hidden]{display:none;}
-    .tabs{
-      display:flex; gap:2px; overflow-x:auto; border-bottom:1px solid var(--line-strong);
-      margin:0 0 18px; scrollbar-width:thin; -webkit-overflow-scrolling:touch;
-    }
-    .tabs button{
-      appearance:none; border:0; background:transparent; font:inherit; font-weight:700; font-size:14px;
-      color:var(--muted); padding:11px 14px 10px; cursor:pointer; white-space:nowrap;
-      border-bottom:2.5px solid transparent; display:inline-flex; align-items:center; gap:7px; flex:0 0 auto;
-      transition:color .15s ease, border-color .15s ease;
-    }
-    .tabs button:hover{color:var(--ink);}
-    .tabs button[aria-selected="true"]{color:var(--teal-d); border-bottom-color:var(--teal);}
-    .tabs button:focus-visible{outline:2px solid var(--teal); outline-offset:-2px; border-radius:6px;}
-    .tab-count{
-      display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px;
-      padding:0 6px; border-radius:999px; background:var(--chip-bg); color:var(--chip-ink);
-      font-size:11.5px; font-weight:800; font-variant-numeric:tabular-nums;
-    }
-    .tab-count:empty{display:none;}
-    .tabs button[aria-selected="true"] .tab-count{background:var(--teal); color:#fff;}
-    .tabpanel{animation:fadein .18s ease;}
-    .tabpanel[hidden]{display:none;}
-    @keyframes fadein{from{opacity:0;} to{opacity:1;}}
-
-    /* ---- job list ---- */
     .list-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:0 0 8px;}
-    .list-head h2{font-size:18px; margin:0;}
-    .list-head .count{color:var(--muted); font-size:13px;}
+    .list-head h2{font-size:17px; margin:0; font-weight:800;}
+    .list-head .count{color:var(--muted); font-size:12.5px; font-weight:700; font-variant-numeric:tabular-nums;}
 
+    /* ----- job card (used across jobs / pipeline / done) ----- */
     .job{
-      background:var(--card); border:1px solid var(--line-strong);
-      border-radius:12px; padding:16px 18px; margin:14px 0; box-shadow:var(--shadow);
+      background:var(--surface); border:1px solid var(--line);
+      border-radius:var(--radius-l); padding:17px 18px; margin:13px 0; box-shadow:var(--shadow-1);
+      transition:box-shadow .18s ease, transform .18s ease, border-color .18s ease;
     }
-    .job.ineligible{opacity:.62; background:#fbfbfa;}
-    /* per-platform source accent — glance-distinguishable, kept subtle (4px left
-       border + very faint tint). Placed AFTER .ineligible so 対象外 cards keep their
-       source accent while opacity still de-emphasizes them. box-sizing:border-box
-       means the 4px border adds no width → no mobile overflow. */
-    .job.plat-crowdworks{border-left:4px solid var(--plat-cw); background:var(--plat-cw-tint);}
-    .job.plat-coconala{  border-left:4px solid var(--plat-cc); background:var(--plat-cc-tint);}
-    .job.plat-lancers{   border-left:4px solid var(--plat-la); background:var(--plat-la-tint);}
-    .job.plat-upwork{    border-left:4px solid var(--plat-uw); background:var(--plat-uw-tint);}
-    /* small platform chip (sits as the サービス value in the meta row) */
+    @media (hover:hover){ .job:hover{box-shadow:var(--shadow-2); transform:translateY(-2px);} }
+    .job.ineligible{opacity:.6;}
+    .job.flash{border-color:var(--brand-ink); box-shadow:0 0 0 4px var(--ring-c), var(--shadow-2);}
+    .job.plat-crowdworks{border-left:4px solid var(--plat-cw); background-image:linear-gradient(0deg,var(--plat-cw-tint),var(--plat-cw-tint));}
+    .job.plat-coconala{  border-left:4px solid var(--plat-cc); background-image:linear-gradient(0deg,var(--plat-cc-tint),var(--plat-cc-tint));}
+    .job.plat-lancers{   border-left:4px solid var(--plat-la); background-image:linear-gradient(0deg,var(--plat-la-tint),var(--plat-la-tint));}
+    .job.plat-upwork{    border-left:4px solid var(--plat-uw); background-image:linear-gradient(0deg,var(--plat-uw-tint),var(--plat-uw-tint));}
     .plat-chip{
       display:inline-flex; align-items:center; white-space:nowrap; line-height:1.5;
       border-radius:999px; padding:2px 9px; font-size:11.5px; font-weight:700;
@@ -316,48 +538,52 @@
     .plat-chip.plat-chip-coconala{  background:var(--plat-cc-chip); color:var(--plat-cc-ink); border-color:var(--plat-cc);}
     .plat-chip.plat-chip-lancers{   background:var(--plat-la-chip); color:var(--plat-la-ink); border-color:var(--plat-la);}
     .plat-chip.plat-chip-upwork{    background:var(--plat-uw-chip); color:var(--plat-uw-ink); border-color:var(--plat-uw);}
-    /* per-platform logo tile — pinned to the TOP-LEFT of every job card (the
-       first item in the .job-top flex row). Shows the platform's REAL logo in a
-       clean rounded white tile (subtle border + shadow) so it sits well over any
-       card tint. Square-ish marks (coconala/lancers) use a square tile; the wide
-       クラウドワークス wordmark uses a wider tile (.wide) so it stays legible at
-       small size. Complements the existing per-platform left-border + chip. */
     .plat-logo{
       flex:none; display:inline-flex; align-items:center; justify-content:center;
-      width:32px; height:32px; padding:4px; box-sizing:border-box;
+      width:32px; height:32px; padding:4px;
       background:#fff; border:1px solid var(--line-strong); border-radius:9px;
-      box-shadow:0 1px 2px rgba(15,23,42,.10), inset 0 0 0 1px rgba(255,255,255,.6);
-      overflow:hidden;
+      box-shadow:var(--shadow-1); overflow:hidden;
     }
-    .plat-logo img{
-      display:block; max-width:100%; max-height:100%;
-      width:100%; height:100%; object-fit:contain; border-radius:4px;
-    }
-    /* wide wordmark (クラウドワークス): let the tile grow horizontally and keep a
-       legible glyph height so the text stays readable instead of squashed. */
+    .plat-logo img{display:block; width:100%; height:100%; object-fit:contain; border-radius:4px;}
     .plat-logo.wide{width:auto; min-width:32px; height:30px; padding:4px 8px;}
     .plat-logo.wide img{width:auto; height:100%;}
     .job-top{display:flex; flex-wrap:wrap; gap:10px; align-items:flex-start; justify-content:space-between;}
-    .job h3{font-size:16.5px; margin:0; line-height:1.35; flex:1 1 60%; min-width:0;}
-    .job .client{color:var(--muted); font-size:13px; margin:2px 0 0;}
-    .meta{display:flex; flex-wrap:wrap; gap:6px 16px; margin:10px 0 0; font-size:13.5px; color:#374151;}
-    .meta .k{color:var(--muted); margin-right:4px;}
-
+    .job h3{font-size:15.5px; margin:0; line-height:1.5; font-weight:700;}
+    .job .client{color:var(--muted); font-size:12.5px; margin:2px 0 0;}
+    .meta{display:flex; flex-wrap:wrap; gap:6px 16px; margin:10px 0 0; font-size:13px; color:var(--ink-2);}
+    .meta .k{color:var(--muted); margin-right:4px; font-weight:600;}
     .badge{
       display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
       border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:700;
-      border:1px solid transparent;
+      border:1px solid transparent; line-height:1.4;
     }
     .badge .score{font-variant-numeric:tabular-nums;}
-    .badge.good{background:#ecfdf5; color:var(--green); border-color:#bbf7d0;}
-    .badge.mid{background:#fffbeb; color:#92651a; border-color:#fde68a;}
-    .badge.low{background:#f1f5f9; color:#475569; border-color:#e2e8f0;}
+    .badge.good{background:var(--ok-bg); color:var(--ok-ink); border-color:var(--ok-line);}
+    .badge.mid{background:var(--warn-bg); color:var(--warn-ink); border-color:var(--warn-line);}
+    .badge.low{background:var(--surface-3); color:var(--muted); border-color:var(--line-strong);}
     .badge.no{background:var(--bad-bg); color:var(--bad-ink); border-color:var(--bad-line);}
-
+    .badge .meter{width:44px; height:4px; border-radius:999px; overflow:hidden; background:var(--ring-c); flex:none;}
+    .badge .meter > i{display:block; height:100%; border-radius:999px; background:currentColor; opacity:.75;}
     .skills{display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 0;}
     .skills .lbl{font-size:12.5px; color:var(--muted); font-weight:600; align-self:center;}
+    .exclude-reason{
+      display:inline-block; margin:10px 0 0;
+      background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad-ink);
+      border-radius:8px; padding:4px 10px; font-size:12.5px; font-weight:600;
+    }
 
-    /* ---- per-job status lifecycle ---- */
+    /* apply */
+    .apply{margin:14px 0 0; display:flex; flex-wrap:wrap; align-items:center; gap:10px;}
+    .apply-link{
+      display:inline-flex; align-items:center; justify-content:center; gap:6px;
+      background:var(--ok-fill); color:#fff; text-decoration:none;
+      padding:10px 16px; border-radius:11px; font-weight:700; font-size:13.5px;
+      box-shadow:var(--shadow-1); transition:filter .15s ease, transform .08s ease;
+    }
+    .apply-link:hover{filter:brightness(1.08); transform:translateY(-1px);}
+    .apply .hint{color:var(--muted); font-size:12.5px; flex:1 1 200px; min-width:0;}
+
+    /* status lifecycle */
     .status-row{
       display:flex; flex-wrap:wrap; align-items:center; gap:10px;
       margin:14px 0 0; padding-top:12px; border-top:1px dashed var(--line);
@@ -367,119 +593,94 @@
       display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
       border-radius:999px; padding:4px 12px; font-size:12.5px; font-weight:700; border:1px solid transparent;
     }
-    .sbadge.st-候補{background:#f1f5f9; color:#475569; border-color:#e2e8f0;}
-    .sbadge.st-応募完了{background:#ccfbf1; color:#0f766e; border-color:#99f6e4;}
-    .sbadge.st-契約成立{background:#ecfdf5; color:var(--green); border-color:#bbf7d0;}
-    .sbadge.st-納品中{background:#fffbeb; color:#92651a; border-color:#fde68a;}
-    .sbadge.st-納品完了{background:#f5f3ff; color:#6d28d9; border-color:#ddd6fe;}
+    .sbadge.st-候補{background:var(--surface-3); color:var(--muted); border-color:var(--line-strong);}
+    .sbadge.st-応募完了{background:var(--chip-bg); color:var(--chip-ink); border-color:var(--chip-line);}
+    .sbadge.st-契約成立{background:var(--ok-bg); color:var(--ok-ink); border-color:var(--ok-line);}
+    .sbadge.st-納品中{background:var(--warn-bg); color:var(--warn-ink); border-color:var(--warn-line);}
+    .sbadge.st-納品完了{background:var(--vio-bg); color:var(--vio-ink); border-color:var(--vio-line);}
     .status-btn{
       appearance:none; cursor:pointer; font:inherit; font-size:13px; font-weight:700;
-      padding:8px 15px; border-radius:9px; border:1px solid var(--teal); background:#fff; color:var(--teal-d);
-      transition:background .15s ease, color .15s ease;
+      padding:9px 15px; border-radius:10px; border:1px solid var(--brand-ink); background:var(--surface); color:var(--brand-ink);
+      transition:background .15s ease, color .15s ease, transform .08s ease;
     }
-    .status-btn:hover:not(:disabled){background:var(--teal); color:#fff;}
-    .status-btn.done{border-color:var(--green); color:var(--green);}
-    .status-btn.done:hover:not(:disabled){background:var(--green); color:#fff;}
+    .status-btn:hover:not(:disabled){background:var(--brand); border-color:var(--brand); color:#fff;}
+    .status-btn:active:not(:disabled){transform:scale(.985);}
+    .status-btn.done{border-color:var(--ok-ink); color:var(--ok-ink);}
+    .status-btn.done:hover:not(:disabled){background:var(--ok-fill); border-color:var(--ok-fill); color:#fff;}
     .status-btn:disabled{opacity:.6; cursor:progress;}
     .status-done-note{font-size:12.5px; color:var(--muted); font-weight:600;}
     .status-err{font-size:12.5px; color:var(--bad-ink); flex:1 1 100%;}
 
-    /* aging since applied (応募した案件) */
+    /* aging (応募した案件) */
     .aging-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 0;}
     .age{
       display:inline-flex; align-items:center; gap:5px; border-radius:999px; padding:4px 11px;
-      font-size:12.5px; font-weight:700; background:var(--chip-bg); color:var(--chip-ink); border:1px solid #d7e6e3;
+      font-size:12.5px; font-weight:700; background:var(--chip-bg); color:var(--chip-ink); border:1px solid var(--chip-line);
     }
-    .age.warn{background:var(--amber-bg); color:var(--amber-ink); border-color:var(--amber-line);}
+    .age.warn{background:var(--warn-bg); color:var(--warn-ink); border-color:var(--warn-line);}
     .no-reply-hint{flex:1 1 100%; font-size:12.5px; color:var(--muted); margin:2px 0 0;}
 
     /* deliverable (完了) */
     .deliverable{
-      border-left:4px solid var(--green); background:#f3faf5; border-radius:0 8px 8px 0;
+      border-left:4px solid var(--ok-fill); background:var(--ok-bg); border-radius:0 10px 10px 0;
       padding:12px 14px; margin:14px 0 0;
     }
     .deliverable-head{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px;}
-    .deliverable-head .dl-title{font-weight:800; font-size:13.5px; color:var(--green);}
-    .deliverable pre{
+    .deliverable-head .dl-title{font-weight:800; font-size:13.5px; color:var(--ok-ink);}
+    .deliverable pre, .draft pre{
       white-space:pre-wrap; overflow-wrap:anywhere; margin:0 0 10px;
-      font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
-      font-size:12.5px; line-height:1.6; color:#293241;
+      font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Hiragino Kaku Gothic ProN","Noto Sans JP",monospace;
+      font-size:12.5px; line-height:1.65; color:var(--ink-2);
     }
     .deliverable-actions{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
     .dl-link{
-      display:inline-block; background:var(--green); color:#fff; text-decoration:none;
-      padding:6px 13px; border-radius:8px; font-weight:700; font-size:12.5px;
+      display:inline-flex; align-items:center; background:var(--ok-fill); color:#fff; text-decoration:none;
+      padding:7px 13px; border-radius:9px; font-weight:700; font-size:12.5px;
     }
-    .dl-link:hover{background:var(--green-d);}
+    .dl-link:hover{filter:brightness(1.08);}
     .deliverable-note{font-size:12.5px; color:var(--muted); margin:0;}
+    .nodraft{color:var(--muted); font-size:13px; margin:12px 0 0;}
 
-    /* apply */
-    .apply{margin:14px 0 0; display:flex; flex-wrap:wrap; align-items:center; gap:10px;}
-    .apply-link{
-      display:inline-block; background:var(--green); color:#fff; text-decoration:none;
-      padding:9px 16px; border-radius:9px; font-weight:700; font-size:14px;
-      box-shadow:var(--shadow); transition:background .15s ease;
-    }
-    .apply-link:hover{background:var(--green-d);}
-    .apply-link:focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
-    .apply .hint{color:var(--muted); font-size:12.5px; flex:1 1 200px; min-width:0;}
-
-    /* drafts */
+    /* drafts (AI下書き) */
     details.drafts{margin:14px 0 0; border-top:1px dashed var(--line); padding-top:12px;}
     details.drafts > summary{
-      cursor:pointer; font-weight:700; font-size:13.5px; color:var(--teal-d);
+      cursor:pointer; font-weight:700; font-size:13.5px; color:var(--brand-ink);
       list-style:none; display:flex; align-items:center; gap:8px;
     }
     details.drafts > summary::-webkit-details-marker{display:none;}
-    details.drafts > summary .chev{transition:transform .15s ease; font-size:11px; color:var(--muted);}
-    details.drafts[open] > summary .chev{transform:rotate(90deg);}
     .draft{
-      border-left:4px solid var(--teal); background:#f8fafa;
-      border-radius:0 8px 8px 0; padding:10px 14px; margin:12px 0 0;
+      border-left:4px solid var(--brand-ink); background:var(--surface-2);
+      border-radius:0 10px 10px 0; padding:11px 14px; margin:12px 0 0;
     }
     .draft-head{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px;}
     .draft-type{font-weight:700; font-size:13px; text-transform:capitalize;}
     .draft-id{font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums;}
-    .pending-chip{
-      background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink);
-      border-radius:999px; padding:2px 10px; font-size:11.5px; font-weight:700; white-space:nowrap;
-    }
-    .draft pre{
-      white-space:pre-wrap; overflow-wrap:anywhere; margin:0;
-      font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
-      font-size:12.5px; line-height:1.6; color:#293241;
-    }
+    .draft pre{margin:0;}
     .draft-actions{margin:10px 0 0;}
     .copy-btn{
-      appearance:none; border:1px solid var(--teal); background:#fff; color:var(--teal-d);
-      font:inherit; font-size:12.5px; font-weight:700; padding:6px 13px; border-radius:8px; cursor:pointer;
-      transition:background .15s ease, color .15s ease, border-color .15s ease;
+      appearance:none; border:1px solid var(--brand-ink); background:var(--surface); color:var(--brand-ink);
+      font:inherit; font-size:12.5px; font-weight:700; padding:7px 13px; border-radius:9px; cursor:pointer;
+      transition:background .15s ease, color .15s ease, border-color .15s ease, transform .08s ease;
     }
-    .copy-btn:hover{background:var(--teal); color:#fff;}
-    .copy-btn.copied{background:var(--green); border-color:var(--green); color:#fff;}
+    .copy-btn:hover:not(.copied):not(.failed){background:var(--brand); border-color:var(--brand); color:#fff;}
+    .copy-btn:active{transform:scale(.985);}
+    .copy-btn.copied{background:var(--ok-fill); border-color:var(--ok-fill); color:#fff;}
     .copy-btn.failed{background:var(--bad-bg); border-color:var(--bad-line); color:var(--bad-ink);}
-    .nodraft{color:var(--muted); font-size:13px; margin:12px 0 0;}
-
-    /* on-demand AI draft generation */
     .draft-zone{margin:14px 0 0; border-top:1px dashed var(--line); padding-top:12px;}
     .gen-draft-btn{
-      appearance:none; border:1px solid var(--teal); background:var(--teal); color:#fff;
-      font:inherit; font-size:13.5px; font-weight:700; padding:9px 16px; border-radius:9px;
-      cursor:pointer; display:inline-flex; align-items:center; gap:8px; box-shadow:var(--shadow);
-      transition:background .15s ease, opacity .15s ease;
+      appearance:none; border:1px solid var(--brand); background:var(--brand); color:#fff;
+      font:inherit; font-size:13.5px; font-weight:700; padding:10px 16px; border-radius:11px;
+      cursor:pointer; display:inline-flex; align-items:center; gap:8px; box-shadow:0 4px 12px var(--ring-c);
+      transition:background .15s ease, transform .08s ease, opacity .15s ease;
     }
-    .gen-draft-btn:hover{background:var(--teal-d);}
+    .gen-draft-btn:hover:not(:disabled){background:var(--brand-strong); transform:translateY(-1px);}
     .gen-draft-btn:disabled{opacity:.7; cursor:default;}
-    .gen-draft-btn:focus-visible{outline:2px solid var(--teal-d); outline-offset:2px;}
     .gen-draft-hint{color:var(--muted); font-size:12.5px; margin:8px 0 0; line-height:1.55;}
     .draft-out{margin:10px 0 0;}
-    .draft-loading{
-      display:inline-flex; align-items:center; gap:8px; color:var(--teal-d);
-      font-size:13px; font-weight:600;
-    }
+    .draft-loading{display:inline-flex; align-items:center; gap:8px; color:var(--brand-ink); font-size:13px; font-weight:600;}
     .draft-note{
       margin:0 0 8px; font-size:12.5px; font-weight:600;
-      background:var(--amber-bg); border:1px solid var(--amber-line); color:var(--amber-ink);
+      background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn-ink);
       border-radius:8px; padding:6px 10px; line-height:1.5;
     }
     .draft-err{
@@ -487,13 +688,22 @@
       background:var(--bad-bg); border:1px solid var(--bad-line);
       border-radius:8px; padding:8px 12px; line-height:1.55;
     }
+    .draft-foot{margin:8px 0 0; font-size:12px; color:var(--muted); line-height:1.55;}
 
+    /* empty / searching states */
     .empty-state{
-      text-align:center; color:var(--muted); padding:36px 12px; font-size:14px;
-      border:1px dashed var(--line-strong); border-radius:12px; background:var(--card);
+      text-align:center; color:var(--muted); padding:38px 16px 40px; font-size:13.5px;
+      border:1px dashed var(--line-strong); border-radius:var(--radius-l); background:var(--surface);
     }
-
-    /* ---- searching state / honest fetch-error+retry / draft footer ---- */
+    .empty-state .es-ico{
+      width:46px; height:46px; margin:0 auto 12px; border-radius:14px;
+      background:var(--brand-soft); color:var(--brand-ink);
+      display:flex; align-items:center; justify-content:center;
+    }
+    .empty-state .es-ico svg{width:22px; height:22px;}
+    .empty-state .es-title{font-weight:800; color:var(--ink); font-size:14.5px; margin:0 0 4px;}
+    .empty-state .es-msg{margin:0 auto; max-width:48ch; line-height:1.75;}
+    .empty-state .es-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;}
     .empty-state.searching{color:var(--ink);}
     .empty-state .searching-line{font-weight:700; font-size:15px; margin:0 0 6px;}
     .empty-state .searching-line .spinner.sm{vertical-align:-1px;}
@@ -503,323 +713,323 @@
     }
     .empty-state .searching-note{font-size:13px; color:var(--muted); margin:0;}
     .empty-state .searching-stage{
-      font-size:12.5px; font-weight:600; color:var(--teal-d); margin:9px 0 0;
+      font-size:12.5px; font-weight:600; color:var(--brand-ink); margin:9px 0 0;
       display:inline-flex; align-items:center; gap:6px;
     }
-    .error .err-msg{margin:0 0 8px;}
-    .error .err-detail{font-size:12px; color:#9f5b5b; margin:0 0 10px; overflow-wrap:anywhere;}
-    .error .retry-btn{margin-top:2px;}
-    .draft-foot{margin:8px 0 0; font-size:12px; color:var(--muted); line-height:1.55;}
 
-    /* ---- 対象外（collapsed, de-emphasized）---- */
+    /* skeleton cards while a cold search runs */
+    .job.skel{pointer-events:none;}
+    .job.skel .sk{
+      border-radius:7px;
+      background:linear-gradient(100deg,var(--sk-a) 28%,var(--sk-b) 50%,var(--sk-a) 72%);
+      background-size:220% 100%; animation:sksh 1.3s ease-in-out infinite;
+    }
+    @keyframes sksh{0%{background-position:220% 0;} 100%{background-position:-220% 0;}}
+
+    /* 対象外 (collapsed) */
     details.excluded-block{margin:26px 0 0;}
     details.excluded-block > summary{
-      cursor:pointer; font-weight:700; font-size:14px; color:var(--muted);
+      cursor:pointer; font-weight:700; font-size:13.5px; color:var(--muted);
       list-style:none; display:flex; align-items:center; gap:8px;
       padding:12px 0; border-top:1px dashed var(--line);
     }
     details.excluded-block > summary::-webkit-details-marker{display:none;}
-    details.excluded-block > summary .chev{transition:transform .15s ease; font-size:11px;}
-    details.excluded-block[open] > summary .chev{transform:rotate(90deg);}
-    details.excluded-block .job{opacity:.66;}
-    .exclude-reason{
-      display:inline-block; margin:10px 0 0;
-      background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad-ink);
-      border-radius:8px; padding:4px 10px; font-size:12.5px; font-weight:600;
-    }
+    .chev{transition:transform .15s ease; font-size:11px;}
+    details[open] > summary .chev{transform:rotate(90deg);}
+    details.excluded-block .job{opacity:.65;}
 
-    @media (max-width:480px){
-      .wrap{padding:14px 12px 48px;}
-      header.app h1{font-size:19px;}
-      .form-foot{flex-direction:column; align-items:stretch;}
-      button#run{width:100%;}
-      .job h3{flex-basis:100%;}
-      .hero-item .big{font-size:26px;}
-      .tabs button{padding:10px 10px 9px; font-size:13px;}
-      .bar-col{min-width:30px;}
+    /* ================================================================
+       screen: pipeline (応募中 / 完了 segmented)
+       ================================================================ */
+    .seg-tabs{
+      display:inline-flex; gap:4px; background:var(--surface-3); border-radius:13px; padding:4px;
+      margin:0 0 16px;
     }
-
-    /* ===== account / auth layer (login・register・account bar・mypage) ===== */
-    [hidden]{display:none !important;}  /* make the hidden attribute reliably win */
-
-    /* boot loading (shown until /api/auth/me resolves — avoids login/app flash) */
-    .boot-loading{
-      min-height:100dvh; display:flex; align-items:center; justify-content:center;
-      gap:10px; color:var(--muted); font-size:14px; font-weight:600;
-    }
-
-    /* full-screen login / register screen */
-    .auth-screen{ min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:24px 16px; }
-    .auth-card{
-      width:100%; max-width:420px; background:var(--card); border:1px solid var(--line-strong);
-      border-radius:16px; padding:28px 24px 26px; box-shadow:0 6px 24px rgba(15,23,42,.10), var(--shadow);
-    }
-    .auth-brand{ text-align:center; margin:0 0 20px; }
-    .auth-brand .logo{
-      width:52px; height:52px; border-radius:13px; margin:0 auto 10px; display:block;
-      box-shadow:var(--shadow); background:#fff; object-fit:contain;
-    }
-    .auth-brand h1{ font-size:21px; margin:0 0 4px; letter-spacing:.01em; }
-    .auth-brand p{ color:var(--muted); font-size:13px; margin:0; line-height:1.5; }
-    .auth-tabs{ display:flex; gap:4px; background:var(--chip-bg); border-radius:11px; padding:4px; margin:0 0 18px; }
-    .auth-tabs button{
-      flex:1 1 0; appearance:none; border:0; background:transparent; font:inherit; font-weight:700;
-      font-size:14px; color:var(--muted); padding:9px 6px; border-radius:8px; cursor:pointer;
+    .seg-tabs button{
+      appearance:none; border:0; background:transparent; cursor:pointer;
+      font:inherit; font-size:13.5px; font-weight:700; color:var(--muted);
+      padding:9px 18px; border-radius:10px; display:inline-flex; align-items:center; gap:8px;
       transition:background .15s ease, color .15s ease;
     }
-    .auth-tabs button[aria-selected="true"]{ background:#fff; color:var(--teal-d); box-shadow:var(--shadow); }
-    .auth-tabs button:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
-    .auth-form{ display:flex; flex-direction:column; gap:14px; }
-    .auth-form[hidden]{ display:none; }
-    .auth-form .fld > label{ font-weight:600; font-size:13.5px; }
-    .auth-form input{
+    .seg-tabs button[aria-selected="true"]{background:var(--surface); color:var(--brand-ink); box-shadow:var(--shadow-1);}
+    .tab-count{
+      display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px;
+      padding:0 6px; border-radius:999px; background:var(--faint); color:var(--surface);
+      font-size:11.5px; font-weight:800; font-variant-numeric:tabular-nums;
+    }
+    .tab-count:empty{display:none;}
+    .seg-tabs button[aria-selected="true"] .tab-count{background:var(--brand); color:#fff;}
+    .tabpanel{animation:fadein .18s ease;}
+    @keyframes fadein{from{opacity:0;} to{opacity:1;}}
+
+    /* ================================================================
+       screen: reward dashboard
+       ================================================================ */
+    #tab-reward{
+      background:var(--surface); border:1px solid var(--line);
+      border-radius:var(--radius-l); box-shadow:var(--shadow-1); padding:20px 18px;
+    }
+    .panel-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:0 0 14px; flex-wrap:wrap;}
+    .panel-head h2{font-size:16px; margin:0; font-weight:800;}
+    .panel-head .sub{color:var(--muted); font-size:12.5px;}
+    .dash-loading, .dash-error{font-size:13.5px; color:var(--muted);}
+    .dash-hero{display:flex; flex-wrap:wrap; gap:16px 40px; align-items:flex-end; margin:0 0 16px;}
+    .hero-item .lbl{font-size:12px; color:var(--muted); font-weight:700; display:block; margin-bottom:2px;}
+    .hero-item .big{font-size:30px; font-weight:800; line-height:1.15; font-variant-numeric:tabular-nums; color:var(--ok-ink);}
+    .hero-item .big.count{color:var(--brand-ink);}
+    .hero-item .big small{font-size:15px; font-weight:700; color:var(--muted); margin-left:2px;}
+    .dash-stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-top:6px;}
+    .stat{
+      border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:var(--surface-2);
+      display:flex; flex-direction:column; gap:2px;
+    }
+    .stat .n{font-size:20px; font-weight:800; font-variant-numeric:tabular-nums;}
+    .stat .t{font-size:12px; color:var(--muted); font-weight:600;}
+    .stat.s-applied{border-color:var(--chip-line);}  .stat.s-applied .n{color:var(--chip-ink);}
+    .stat.s-won{border-color:var(--ok-line);}        .stat.s-won .n{color:var(--ok-ink);}
+    .stat.s-delivering{border-color:var(--warn-line);} .stat.s-delivering .n{color:var(--warn-ink);}
+    .stat.s-done{border-color:var(--vio-line);}      .stat.s-done .n{color:var(--vio-ink);}
+    .chart-block{margin:18px 0 0; padding-top:14px; border-top:1px dashed var(--line);}
+    .chart-h{font-size:13px; margin:0 0 12px; color:var(--muted); font-weight:700;}
+    .chart-empty{font-size:13px; color:var(--muted); margin:0; padding:8px 0;}
+    .barchart{display:flex; align-items:flex-end; gap:10px; padding:4px 2px 0; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+    .bar-col{flex:1 1 0; min-width:36px; display:flex; flex-direction:column; align-items:center; gap:6px;}
+    .bar-col:hover .bar{filter:brightness(1.08);}
+    .bar-val{font-size:11px; font-weight:800; color:var(--ok-ink); font-variant-numeric:tabular-nums; white-space:nowrap;}
+    .bar-wrap{display:flex; align-items:flex-end; height:120px; width:100%;}
+    .bar{width:100%; max-width:46px; margin:0 auto; background:linear-gradient(180deg,var(--chart-hi),var(--chart-lo)); border-radius:6px 6px 0 0; min-height:3px;}
+    .bar.zero{background:var(--line-strong);}
+    .bar-lbl{font-size:11px; color:var(--muted); white-space:nowrap;}
+
+    /* ================================================================
+       screen: profile (guided form)
+       ================================================================ */
+    .flow-note{
+      display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px;
+      background:var(--brand-soft); border:1px solid var(--brand-soft-line); color:var(--brand-ink);
+      border-radius:var(--radius); padding:11px 15px; margin:0 0 16px;
+      font-size:12.5px; font-weight:700; line-height:1.6;
+    }
+    .flow-note .fn-step{display:inline-flex; align-items:center; gap:6px; white-space:nowrap;}
+    .flow-note .fn-n{
+      display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px;
+      border-radius:50%; background:var(--brand); color:#fff; font-size:11px; font-weight:800; flex:none;
+    }
+    .flow-note .fn-sep{color:var(--brand-soft-line); font-weight:800;}
+    .panel{
+      background:var(--surface); border:1px solid var(--line);
+      border-radius:var(--radius-l); padding:22px; margin:0 0 22px; box-shadow:var(--shadow-1);
+    }
+    .form-grid{display:flex; flex-direction:column; gap:16px;}
+    .fld{display:flex; flex-direction:column; gap:6px; min-width:0;}
+    .fld > label{font-weight:700; font-size:13.5px;}
+    .fld .help{font-size:11.5px; color:var(--muted); line-height:1.6; margin:0;}
+    .fld input[type="text"], .fld input[type="number"], .fld textarea, .fld select{
       width:100%; font:inherit; line-height:1.6; color:var(--ink);
-      border:1px solid var(--line-strong); border-radius:10px; padding:11px 13px; background:#fcfcfb;
+      border:1px solid var(--line-strong); border-radius:11px; padding:11px 13px; background:var(--surface-2);
+      transition:border-color .15s ease, box-shadow .15s ease;
     }
-    .auth-form input:focus{ outline:2px solid var(--teal); outline-offset:1px; border-color:var(--teal); }
-    .auth-submit{
-      appearance:none; border:0; cursor:pointer; width:100%;
-      background:var(--teal); color:#fff; font:inherit; font-weight:700;
-      padding:13px 18px; border-radius:10px; box-shadow:var(--shadow); transition:background .15s ease;
-      display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-top:2px;
+    .fld textarea{resize:vertical; min-height:84px;}
+    .fld textarea.tall{min-height:120px;}
+    .fld input:focus, .fld textarea:focus, .fld select:focus{
+      outline:none; border-color:var(--brand-ink); box-shadow:0 0 0 3px var(--ring-c);
     }
-    .auth-submit:hover:not(:disabled){ background:var(--teal-d); }
-    .auth-submit:disabled{ opacity:.65; cursor:progress; }
-    .auth-err{
-      background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad-ink);
-      border-radius:10px; padding:10px 13px; font-size:13px; line-height:1.5; margin:0;
-    }
-    .auth-or{
-      display:flex; align-items:center; gap:12px; color:var(--muted); font-size:12.5px;
-      font-weight:600; margin:18px 0;
-    }
-    .auth-or::before, .auth-or::after{ content:""; flex:1 1 0; height:1px; background:var(--line-strong); }
-    .discord-btn{
-      appearance:none; border:0; cursor:pointer; width:100%;
-      background:#5865F2; color:#fff; font:inherit; font-weight:700; font-size:14.5px;
-      padding:13px 18px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; gap:10px;
-      box-shadow:var(--shadow); transition:background .15s ease;
-    }
-    .discord-btn:hover{ background:#4752c4; }
-    .discord-btn:focus-visible{ outline:2px solid #4752c4; outline-offset:2px; }
-    .discord-btn svg{ width:21px; height:21px; flex:none; }
-    .auth-foot{ text-align:center; color:var(--muted); font-size:11.5px; line-height:1.6; margin:18px 0 0; }
+    .fld .suffix-wrap{display:flex; align-items:center; gap:8px;}
+    .fld .suffix-wrap input{max-width:200px;}
+    .fld .suffix-wrap .suffix{font-size:13.5px; color:var(--muted); font-weight:600;}
 
-    /* header account bar (always visible once logged in → §2 "show the account") */
-    .app-head-row{ display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; }
-    .app-head-row > .titles{ min-width:0; flex:1 1 auto; }
-    .acct-bar{ display:flex; align-items:center; gap:12px; flex:0 0 auto; }
-    .acct-id{ display:flex; flex-direction:column; align-items:flex-end; line-height:1.3; min-width:0; }
-    .acct-id .acct-name{ font-size:13px; font-weight:700; color:var(--ink); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .acct-id .acct-email{ font-size:11.5px; color:var(--muted); max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .acct-actions{ display:flex; gap:6px; flex:none; }
+    /* platform picker */
+    .plat-grid{display:flex; flex-wrap:wrap; gap:10px;}
+    .plat{
+      position:relative; display:flex; align-items:center; gap:9px; cursor:pointer;
+      border:1px solid var(--line-strong); border-radius:11px; background:var(--surface);
+      padding:10px 15px 10px 13px; font-size:14px; font-weight:600; color:var(--ink);
+      transition:border-color .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .plat:hover{border-color:var(--brand-ink);}
+    .plat input{position:absolute; opacity:0; width:0; height:0;}
+    .plat .box{
+      width:18px; height:18px; flex:none; border-radius:5px;
+      border:1.5px solid var(--line-strong); background:var(--surface);
+      display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px;
+      transition:background .15s ease, border-color .15s ease;
+    }
+    .plat .box::after{content:"✓"; opacity:0; transform:scale(.6); transition:opacity .12s ease, transform .12s ease;}
+    .plat:has(input:checked){border-color:var(--brand); background:var(--brand-soft); box-shadow:inset 0 0 0 1px var(--brand);}
+    .plat:has(input:checked) .box{background:var(--brand); border-color:var(--brand);}
+    .plat:has(input:checked) .box::after{opacity:1; transform:scale(1);}
+    .plat:has(input:focus-visible){outline:2px solid var(--brand-ink); outline-offset:2px;}
+    .plat .en{font-size:11px; font-weight:600; color:var(--muted); margin-left:1px;}
+    .plat.disabled{opacity:.5; cursor:not-allowed; background:var(--surface-3);}
+    .plat.disabled:hover{border-color:var(--line-strong);}
+    .plat.disabled .box{background:var(--surface-3); border-color:var(--line-strong);}
 
-    /* mypage / settings overlay (modal — always reachable, doesn't disturb cockpit) */
+    /* per-service override (collapsed) */
+    .plat-overrides{display:flex; flex-direction:column; gap:8px; margin-top:6px;}
+    .plat-overrides:empty{display:none;}
+    .plat-overrides .ov-intro{font-size:12px; color:var(--muted); margin:2px 0 0;}
+    details.plat-override{border:1px solid var(--line); border-radius:10px; background:var(--surface-2);}
+    details.plat-override > summary{
+      cursor:pointer; list-style:none; display:flex; align-items:center; gap:8px;
+      padding:10px 12px; font-size:12.5px; font-weight:600; color:var(--muted);
+    }
+    details.plat-override > summary::-webkit-details-marker{display:none;}
+    details.plat-override > summary .ov-on{display:none; margin-left:auto; color:var(--brand-ink); font-weight:700; font-size:11.5px;}
+    details.plat-override.filled > summary{color:var(--ink);}
+    details.plat-override.filled > summary .ov-on{display:inline;}
+    .plat-override .ov-body{padding:0 12px 12px;}
+    .plat-override .ov-help{font-size:11.5px; color:var(--muted); margin:0 0 6px; line-height:1.5;}
+    .plat-override textarea{
+      width:100%; font:inherit; line-height:1.6; color:var(--ink);
+      border:1px solid var(--line-strong); border-radius:9px; padding:9px 11px; background:var(--surface);
+      resize:vertical; min-height:64px;
+    }
+    .plat-override textarea:focus{outline:none; border-color:var(--brand-ink); box-shadow:0 0 0 3px var(--ring-c);}
+
+    /* skill picker */
+    .skill-picker{display:flex; flex-direction:column; gap:12px; margin:2px 0;}
+    .skill-group{display:flex; flex-direction:column; gap:7px;}
+    .skill-group .sg-label{font-size:11.5px; font-weight:800; color:var(--muted); letter-spacing:.03em;}
+    .skill-chips{display:flex; flex-wrap:wrap; gap:7px;}
+    .skill-chip{
+      position:relative; display:inline-flex; align-items:center; cursor:pointer;
+      border:1px solid var(--line-strong); border-radius:999px; background:var(--surface);
+      padding:6px 13px; font-size:13px; font-weight:600; color:var(--ink); line-height:1.35;
+      transition:border-color .15s ease, background .15s ease, color .15s ease;
+    }
+    .skill-chip:hover{border-color:var(--brand-ink);}
+    .skill-chip input{position:absolute; opacity:0; width:0; height:0;}
+    .skill-chip:has(input:checked){background:var(--brand); border-color:var(--brand); color:#fff;}
+    .skill-chip:has(input:focus-visible){outline:2px solid var(--brand-ink); outline-offset:2px;}
+    .skill-other{display:flex; flex-direction:column; gap:5px; margin-top:2px;}
+    .skill-other .skill-other-lbl{font-size:12.5px; font-weight:600; color:var(--muted);}
+
+    /* segmented radio (個人/法人) */
+    .seg{display:inline-flex; border:1px solid var(--line-strong); border-radius:11px; overflow:hidden; background:var(--surface);}
+    .seg label{
+      position:relative; cursor:pointer; padding:9px 20px; font-size:14px; font-weight:600; color:var(--muted);
+      display:flex; align-items:center; gap:6px;
+    }
+    .seg label + label{border-left:1px solid var(--line-strong);}
+    .seg input{position:absolute; opacity:0; width:0; height:0;}
+    .seg label:has(input:checked){background:var(--brand); color:#fff;}
+    .seg label:has(input:focus-visible){outline:2px solid var(--brand-ink); outline-offset:2px;}
+
+    .form-foot{
+      display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-top:4px;
+      padding-top:16px; border-top:1px dashed var(--line);
+    }
+    button#run{
+      appearance:none; border:0; cursor:pointer;
+      background:var(--brand); color:#fff; font:inherit; font-weight:800; font-size:14.5px;
+      padding:13px 26px; border-radius:12px; box-shadow:0 6px 16px var(--ring-c);
+      display:inline-flex; align-items:center; justify-content:center;
+      transition:background .15s ease, transform .08s ease, box-shadow .15s ease;
+    }
+    button#run:hover:not(:disabled){background:var(--brand-strong); transform:translateY(-1px);}
+    button#run:active:not(:disabled){transform:none;}
+    button#run:disabled{opacity:.6; cursor:progress;}
+
+    /* ================================================================
+       mypage / settings overlay
+       ================================================================ */
     .overlay{
-      position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:60;
+      position:fixed; inset:0; background:rgba(8,16,20,.5); z-index:60;
       display:flex; align-items:flex-start; justify-content:center; padding:24px 16px; overflow:auto;
+      -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
     }
     .overlay-card{
-      width:100%; max-width:560px; background:var(--card); border:1px solid var(--line-strong);
-      border-radius:16px; padding:22px; box-shadow:0 10px 40px rgba(15,23,42,.22); margin:auto 0;
+      width:100%; max-width:560px; background:var(--surface); border:1px solid var(--line);
+      border-radius:var(--radius-l); padding:22px; box-shadow:var(--shadow-3); margin:auto 0;
     }
-    .acct-detail{ display:flex; flex-direction:column; gap:4px; margin:0 0 18px; padding:14px 16px; background:#fcfcfb; border:1px solid var(--line); border-radius:11px; }
-    .acct-detail .ad-row{ display:flex; justify-content:space-between; gap:12px; font-size:13.5px; }
-    .acct-detail .ad-k{ color:var(--muted); font-weight:600; }
-    .acct-detail .ad-v{ color:var(--ink); font-weight:600; text-align:right; overflow-wrap:anywhere; }
+    .acct-detail{
+      display:flex; flex-direction:column; gap:4px; margin:0 0 18px; padding:14px 16px;
+      background:var(--surface-2); border:1px solid var(--line); border-radius:12px;
+    }
+    .acct-detail .ad-row{display:flex; justify-content:space-between; gap:12px; font-size:13.5px;}
+    .acct-detail .ad-k{color:var(--muted); font-weight:600;}
+    .acct-detail .ad-v{color:var(--ink); font-weight:600; text-align:right; overflow-wrap:anywhere;}
     .dispatch-state{
       display:inline-block; font-size:12px; font-weight:700; border-radius:999px; padding:3px 11px;
-      background:var(--chip-bg); color:var(--chip-ink); border:1px solid #d7e6e3;
+      background:var(--chip-bg); color:var(--chip-ink); border:1px solid var(--chip-line);
     }
-    .dispatch-state.unset{ background:transparent; border:1px dashed var(--line-strong); color:var(--muted); font-weight:600; }
-    #dispatchErr{ background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad-ink); border-radius:10px; padding:10px 13px; font-size:13px; margin:12px 0 0; }
-
-    @media (max-width:480px){
-      .auth-card{ padding:22px 18px; }
-      .app-head-row{ flex-direction:column; }
-      .acct-bar{ width:100%; justify-content:space-between; }
-      .acct-id{ align-items:flex-start; }
-      .acct-id .acct-name, .acct-id .acct-email{ max-width:60vw; }
-      .overlay{ padding:14px 10px; }
-      .overlay-card{ padding:18px 15px; }
+    .dispatch-state.unset{background:transparent; border:1px dashed var(--line-strong); color:var(--muted); font-weight:600;}
+    #dispatchErr{
+      background:var(--bad-bg); border:1px solid var(--bad-line); color:var(--bad-ink);
+      border-radius:10px; padding:10px 13px; font-size:13px; margin:12px 0 0;
     }
 
-    /* ================================================================== *
-     *  v2 — high-end UI/UX layer (2026-07)                                *
-     *  Purely ADDITIVE on top of the base styles above. It (a) refines the *
-     *  design system (color/type/spacing/shadows/motion) and (b) introduces*
-     *  a REAL desktop layout (>=1024px): wide app shell, sticky header,    *
-     *  two-pane "recommend" view, multi-column form + card grids.          *
-     *  No JS-referenced IDs/classes are altered — the only HTML change is   *
-     *  the layout-only .fld-wide helper on 4 form fields. Deleting this     *
-     *  whole block restores the original appearance 1:1.                   *
-     * ================================================================== */
-
-    /* ---- refined design tokens (later :root wins → global re-skin) ---- */
-    :root{
-      --bg:#e9edef;
-      --ink:#0f1b2d;
-      --muted:#5a6b7c;
-      --line:#e2e8ea;
-      --line-strong:#cfd8dc;
-      --radius-sm:8px; --radius:12px; --radius-lg:16px; --radius-xl:20px;
-      --shadow:0 1px 2px rgba(15,30,50,.05), 0 2px 6px rgba(15,30,50,.045);
-      --shadow-md:0 6px 18px rgba(15,30,50,.09), 0 1px 3px rgba(15,30,50,.06);
-      --shadow-lg:0 22px 56px rgba(15,30,50,.18);
-      --ring:0 0 0 3px rgba(20,184,166,.22);
-      --shell:1280px;
-    }
-
-    body{
-      background:
-        radial-gradient(960px 520px at 100% -140px, rgba(45,212,191,.11), transparent 60%),
-        radial-gradient(760px 480px at -8% -40px, rgba(45,140,212,.06), transparent 55%),
-        linear-gradient(180deg,#eef2f3 0%, #e6ebed 100%);
-      background-repeat:no-repeat; background-size:cover;
-      letter-spacing:.002em; text-rendering:optimizeLegibility;
-    }
-    ::selection{ background:rgba(20,184,166,.22); }
-
-    /* unified, accessible focus ring */
-    a:focus-visible, button:focus-visible, input:focus-visible,
-    textarea:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible{
-      outline:2px solid var(--teal); outline-offset:2px; border-radius:8px;
-    }
-    @media (prefers-reduced-motion:reduce){
-      *{ animation-duration:.001ms !important; transition-duration:.001ms !important; scroll-behavior:auto !important; }
-    }
-
-    /* ---------- login / register ---------- */
-    .auth-screen{
-      background:
-        radial-gradient(1100px 620px at 50% -280px, rgba(45,212,191,.17), transparent 60%),
-        linear-gradient(180deg,#eef2f3, #e4eaec);
-    }
-    .auth-card{ max-width:440px; padding:34px 30px 30px; border-radius:var(--radius-xl);
-      border-color:var(--line); box-shadow:var(--shadow-lg); }
-    .auth-brand .logo{ width:56px; height:56px; border-radius:15px; box-shadow:var(--shadow-md); }
-    .auth-brand h1{ font-size:23px; font-weight:800; }
-    .auth-brand p{ font-size:13.5px; max-width:33ch; margin:0 auto; }
-    .auth-tabs{ padding:5px; border-radius:13px; }
-    .auth-tabs button{ padding:10px 6px; }
-    .auth-form input{ border-radius:11px; transition:border-color .15s ease, box-shadow .15s ease; }
-    .auth-form input:focus{ box-shadow:var(--ring); }
-    .auth-submit{ padding:14px 18px; border-radius:12px; font-size:15px; letter-spacing:.02em;
-      transition:background .15s ease, transform .08s ease, box-shadow .15s ease; }
-    .auth-submit:hover:not(:disabled){ box-shadow:0 8px 20px rgba(20,184,166,.32); transform:translateY(-1px); }
-    .auth-submit:active:not(:disabled){ transform:translateY(0); }
-    .discord-btn{ border-radius:12px; transition:background .15s ease, transform .08s ease, box-shadow .15s ease; }
-    .discord-btn:hover{ box-shadow:0 8px 20px rgba(88,101,242,.34); transform:translateY(-1px); }
-
-    /* ---------- app shell + header (full-bleed bar) ---------- */
-    .wrap{ max-width:var(--shell); }
-    header.app{
-      margin:-20px -16px 22px; padding:11px 16px;
-      background:#eef2f3;
-      background:color-mix(in srgb, #eef2f3 86%, transparent);
-      -webkit-backdrop-filter:saturate(150%) blur(12px); backdrop-filter:saturate(150%) blur(12px);
-      border-bottom:1px solid var(--line);
-    }
-    .app-head-row{ align-items:center; max-width:var(--shell); margin:0 auto; gap:14px; }
-    header.app h1{ display:flex; align-items:center; gap:11px; font-size:18px; font-weight:800; margin:0; }
-    header.app h1::before{
-      content:""; flex:none; width:30px; height:30px; border-radius:9px;
-      background:url('/static/icon-192.png') center/cover, var(--teal);
-      box-shadow:var(--shadow), inset 0 0 0 1px rgba(255,255,255,.4);
-    }
-    header.app .sub{ font-size:12.5px; margin-top:3px; }
-    .acct-id .acct-name{ font-size:13px; font-weight:700; }
-    .acct-id .acct-email{ font-size:11px; }
-    .mini-btn{ border-radius:9px; transition:background .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease; }
-    .mini-btn:hover{ box-shadow:var(--shadow); }
-
-    /* ---------- fields / panels / cards polish (both layouts) ---------- */
-    .panel{ border-radius:var(--radius-lg); border-color:var(--line); box-shadow:var(--shadow-md); padding:22px; }
-    .panel-head h2{ font-size:16.5px; font-weight:800; }
-    .summary{ border-radius:var(--radius); border-color:var(--line); box-shadow:var(--shadow); }
-    .fld input[type="text"], .fld input[type="number"], .fld textarea, .fld select{
-      border-radius:11px; background:#fff; transition:border-color .15s ease, box-shadow .15s ease; }
-    .fld input:focus, .fld textarea:focus, .fld select:focus{ box-shadow:var(--ring); }
-    .fld > label{ font-size:13.5px; }
-    .fld .help{ font-size:11.5px; }
-
-    .job{ border-radius:var(--radius); border-color:var(--line); box-shadow:var(--shadow);
-      transition:box-shadow .18s ease, transform .18s ease, border-color .18s ease; }
-    @media (hover:hover){
-      .job:hover{ box-shadow:var(--shadow-md); transform:translateY(-2px); }
-    }
-    .job h3{ font-weight:700; }
-    .apply-link, .gen-draft-btn, .status-btn, .copy-btn, .dl-link, button#run{
-      transition:background .15s ease, color .15s ease, box-shadow .15s ease, transform .08s ease, border-color .15s ease; }
-    .apply-link:hover, .gen-draft-btn:hover{ transform:translateY(-1px); box-shadow:0 6px 16px rgba(20,184,166,.26); }
-    button#run{ border-radius:11px; padding:13px 26px; }
-    button#run:hover:not(:disabled){ box-shadow:0 8px 20px rgba(20,184,166,.30); transform:translateY(-1px); }
-    button#run:active:not(:disabled){ transform:translateY(0); }
-    .tabs{ gap:4px; border-bottom-color:var(--line); }
-    .overlay{ -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
-    .overlay-card{ border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); }
-
-    /* ---------- skeleton loading cards (shown while a cold search runs) ---------- */
-    .job.skel{ pointer-events:none; background:#fff; }
-    .job.skel .sk{ border-radius:7px;
-      background:linear-gradient(100deg,#e9edf0 28%,#f5f8f9 50%,#e9edf0 72%);
-      background-size:220% 100%; animation:sksh 1.3s ease-in-out infinite; }
-    @keyframes sksh{ 0%{background-position:220% 0;} 100%{background-position:-220% 0;} }
-
-    /* ================================================================== *
-     *  DESKTOP LAYOUT (>=1024px) — the real, non-"stretched mobile" view   *
-     * ================================================================== */
+    /* ================================================================
+       desktop layout (>=1024px)
+       ================================================================ */
     @media (min-width:1024px){
-      .wrap{ padding:26px 32px 88px; }
-
-      /* sticky top app bar (account always reachable) */
-      header.app{ position:sticky; top:0; z-index:30; margin:-26px -32px 26px; padding:12px 32px; }
-      header.app h1{ font-size:19px; }
-      header.app .sub{ display:none; }   /* crisp single-row bar in-app */
-
-      /* profile form → 2-column grid (kills the "stretched single column") */
-      #profileForm.form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:18px 26px; align-items:start; }
-      #profileForm .fld{ min-width:0; }
-      #profileForm .fld.fld-wide{ grid-column:1 / -1; }
-      #profileForm .form-foot{ grid-column:1 / -1; }
-      .panel{ padding:26px 28px; }
-
-      /* recommend tab → two-pane: sticky "search profile" rail + results grid */
-      #tab-recommend{ display:flex; align-items:flex-start; gap:26px; }
-      #tab-recommend > #summary{ flex:0 0 258px; margin:0; position:sticky; top:80px; }
-      #tab-recommend > #summary .sum-row{ flex-direction:column; align-items:flex-start; gap:14px; }
-      #tab-recommend > #results{ flex:1 1 auto; min-width:0; }
-
-      /* job lists → responsive card grids (2–3 columns) */
+      /* profile form -> 2 columns */
+      #profileForm.form-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px 26px; align-items:start;}
+      #profileForm .fld.fld-wide, #profileForm .form-foot{grid-column:1 / -1;}
+      .panel{padding:26px 28px;}
+      #tab-reward{padding:26px 28px;}
+      .dash-stats{grid-template-columns:repeat(4,minmax(0,1fr));}
+      /* recommend -> sticky profile rail + results grid */
+      #tab-recommend{display:flex; align-items:flex-start; gap:22px;}
+      #tab-recommend > #summary{flex:0 0 260px; margin:0; position:sticky; top:84px;}
+      #tab-recommend > #summary .sum-row{flex-direction:column; align-items:flex-start; gap:14px;}
+      #tab-recommend > #results{flex:1 1 auto; min-width:0;}
+      /* job lists -> responsive card grids */
       #results, #appliedBody, #doneBody{
-        display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr));
-        gap:18px; align-content:start; align-items:start; }
+        display:grid; grid-template-columns:repeat(auto-fill,minmax(335px,1fr));
+        gap:16px; align-content:start; align-items:start;
+      }
       #results > .list-head, #results > .empty-state, #results > details.excluded-block,
-      #appliedBody > .empty-state, #doneBody > .empty-state{ grid-column:1 / -1; }
-      #results > .job, #appliedBody > .job, #doneBody > .job{ margin:0; }
-
-      /* reward dashboard → centered, readable (not stretched thin) */
-      #tab-reward{ max-width:880px; margin:0 auto; }
-      .dash-hero{ gap:18px 44px; }
-      .dash-stats{ grid-template-columns:repeat(4, 1fr); }
+      #appliedBody > .empty-state, #doneBody > .empty-state{grid-column:1 / -1;}
+      #results > .job, #appliedBody > .job, #doneBody > .job{margin:0;}
+      .home-hero{padding:30px 34px;}
+      .hh-greet{font-size:25px;}
     }
-
     @media (min-width:1560px){
-      #results, #appliedBody, #doneBody{ grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); }
+      #results, #appliedBody, #doneBody{grid-template-columns:repeat(auto-fill,minmax(370px,1fr));}
     }
 
-    /* ---------- mobile refinements (<=480px): keep single-column excellent ---------- */
-    @media (max-width:480px){
-      .wrap{ padding:12px 12px 56px; }
-      header.app{ margin:-12px -12px 14px; padding:11px 14px; }
-      header.app h1{ font-size:17px; }
-      header.app h1::before{ width:26px; height:26px; }
-      .panel{ padding:18px 15px; border-radius:14px; }
-      .mini-btn{ padding:10px 13px; }            /* ≥44px-ish tap height */
-      .status-btn, .copy-btn{ padding:11px 16px; }
-      .apply-link{ padding:12px 18px; }
-      .plat, .skill-chip{ min-height:42px; }
-      .tabs button{ padding:12px 12px 10px; }
+    /* anchored scrolls land below sticky chrome */
+    #results, #profileForm, .panel, .screen{scroll-margin-top:76px;}
+
+    /* ================================================================
+       mobile refinements (<=640px) — 44px+ targets, compact chrome
+       ================================================================ */
+    @media (max-width:640px){
+      .content{padding:14px 12px calc(92px + env(safe-area-inset-bottom));}
+      header.app{padding:8px 12px;}
+      header.app h1{font-size:15.5px;}
+      header.app .sub{display:none;}
+      .acct-id{display:none;}
+      .acct-actions .mini-btn .btn-lbl{display:none;}
+      .acct-actions .mini-btn{width:40px; height:40px; padding:0; justify-content:center; border-radius:11px;}
+      .acct-actions .mini-btn .ico{width:17px; height:17px;}
+      .icon-btn{width:40px; height:40px;}
+      .home-hero{flex-direction:column; align-items:stretch; padding:20px 18px;}
+      .hh-cta{width:100%;}
+      .kpis{grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;}
+      .kpi-v{font-size:19px;}
+      .panel{padding:18px 15px; border-radius:16px;}
+      #tab-reward{padding:16px 14px;}
+      .jobs-toolbar{flex-direction:column; align-items:stretch;}
+      .jt-actions{width:100%;}
+      .jt-actions .btn-primary{flex:1 1 auto;}
+      .jt-actions .mini-btn{min-height:44px;}
+      .job h3{flex-basis:100%;}
+      .hero-item .big{font-size:26px;}
+      .bar-col{min-width:30px;}
+      .form-foot{flex-direction:column; align-items:stretch;}
+      button#run{width:100%; min-height:48px;}
+      .mini-btn{min-height:44px;}
+      .status-btn, .copy-btn, .gen-draft-btn, .retry-btn{min-height:44px;}
+      .apply-link, .dl-link, .auth-submit, .discord-btn, .btn-primary{min-height:44px;}
+      .plat, .skill-chip{min-height:44px;}
+      .seg-tabs{display:flex;}
+      .seg-tabs button{flex:1 1 0; min-height:44px; justify-content:center;}
+      .auth-card{padding:26px 20px 24px;}
+      .overlay{padding:14px 10px;}
+      .overlay-card{padding:18px 15px;}
+      .match-row, .alert-row{min-height:44px;}
     }
   </style>
 </head>
@@ -831,211 +1041,403 @@
 
   <!-- ===== login / register screen (shown when there is no valid session) ===== -->
   <div id="authScreen" class="auth-screen" hidden>
+    <div class="auth-stage">
+      <div class="auth-hero" aria-hidden="true">
+        <div class="ah-brand">
+          <img src="/static/icon-192.png" alt="" onerror="this.style.display='none'">
+          <span>WorkMate</span>
+        </div>
+        <h2>営業しない受注を、<br>あなたの毎日に。</h2>
+        <p>プロフィールに合う案件を自動で探し、相性スコアとAIの応募文下書きまで用意します。応募と送信は、いつもあなた自身が行います。</p>
+        <ul class="ah-points">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.1V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>公開案件からベストマッチを自動抽出</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.1V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>応募文はAIが下書き、ワンクリックでコピー</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.1V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>応募〜納品・報酬までひと目で管理</li>
+        </ul>
+      </div>
+      <div class="auth-card">
+        <div class="auth-brand">
+          <img class="logo" src="/static/icon-512.png" alt="WorkMate"
+               onerror="this.style.display='none'">
+          <h1>WorkMate</h1>
+          <p>受注代行アシスタント。ログインして、あなた専用の案件・進捗・報酬を管理します。</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="ログインまたは新規登録">
+          <button type="button" role="tab" id="authtab-login" aria-selected="true">ログイン</button>
+          <button type="button" role="tab" id="authtab-register" aria-selected="false">新規登録</button>
+        </div>
+
+        <p id="authErr" class="auth-err" role="alert" hidden></p>
+
+        <!-- ログイン -->
+        <form id="loginForm" class="auth-form" autocomplete="on" novalidate>
+          <div class="fld">
+            <label for="login_email">メールアドレス</label>
+            <input id="login_email" name="email" type="email" inputmode="email"
+                   autocomplete="username" placeholder="you@example.com" required>
+          </div>
+          <div class="fld">
+            <label for="login_password">パスワード</label>
+            <input id="login_password" name="password" type="password"
+                   autocomplete="current-password" placeholder="パスワード" required>
+          </div>
+          <button type="submit" class="auth-submit" id="loginSubmit">ログイン</button>
+        </form>
+
+        <!-- 新規登録 -->
+        <form id="registerForm" class="auth-form" autocomplete="on" novalidate hidden>
+          <div class="fld">
+            <label for="reg_email">メールアドレス</label>
+            <input id="reg_email" name="email" type="email" inputmode="email"
+                   autocomplete="username" placeholder="you@example.com" required>
+          </div>
+          <div class="fld">
+            <label for="reg_password">パスワード</label>
+            <input id="reg_password" name="password" type="password"
+                   autocomplete="new-password" placeholder="8文字以上" required>
+          </div>
+          <div class="fld">
+            <label for="reg_password2">パスワード（確認）</label>
+            <input id="reg_password2" name="password2" type="password"
+                   autocomplete="new-password" placeholder="もう一度入力" required>
+          </div>
+          <button type="submit" class="auth-submit" id="registerSubmit">新規登録</button>
+        </form>
+
+        <div class="auth-or">または</div>
+
+        <button type="button" class="discord-btn" id="discordBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.317 4.369A19.79 19.79 0 0 0 15.885 3c-.2.36-.43.84-.59 1.225a18.27 18.27 0 0 0-4.59 0A12.6 12.6 0 0 0 10.11 3a19.74 19.74 0 0 0-4.435 1.37C2.79 8.59 2.01 12.69 2.4 16.73a19.9 19.9 0 0 0 6.06 3.06c.49-.67.92-1.38 1.29-2.13-.71-.27-1.39-.6-2.03-.99.17-.13.34-.26.5-.4 3.92 1.83 8.16 1.83 12.03 0 .16.14.33.27.5.4-.65.39-1.33.72-2.04.99.37.75.8 1.46 1.29 2.13a19.88 19.88 0 0 0 6.06-3.06c.46-4.69-.79-8.75-3.34-12.36ZM8.84 14.6c-1.18 0-2.15-1.09-2.15-2.42 0-1.34.95-2.43 2.15-2.43 1.21 0 2.18 1.1 2.16 2.43 0 1.33-.95 2.42-2.16 2.42Zm6.32 0c-1.18 0-2.15-1.09-2.15-2.42 0-1.34.95-2.43 2.15-2.43 1.21 0 2.18 1.1 2.16 2.43 0 1.33-.95 2.42-2.16 2.42Z"/></svg>
+          Discordでログイン
+        </button>
+
+        <p class="auth-foot">応募・送信が自動で行われることはありません。<br>案件探し・下書きづくり・進捗管理をお手伝いします。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== mandatory webhook setup gate (after login, when no dispatch webhook set) ===== -->
+  <div id="webhookGate" class="auth-screen" hidden>
     <div class="auth-card">
       <div class="auth-brand">
         <img class="logo" src="/static/icon-512.png" alt="WorkMate"
              onerror="this.style.display='none'">
-        <h1>WorkMate</h1>
-        <p>受注代行アシスタント。ログインして、あなた専用の案件・進捗・報酬を管理します。</p>
+        <h1>あと1つで完了です</h1>
+        <p>契約成立の通知先（Discord Webhook URL）を設定してください。案件が成立したときに、担当へ自動で通知が届きます。<strong>この設定は必須です。</strong></p>
       </div>
-
-      <div class="auth-tabs" role="tablist" aria-label="ログインまたは新規登録">
-        <button type="button" role="tab" id="authtab-login" aria-selected="true">ログイン</button>
-        <button type="button" role="tab" id="authtab-register" aria-selected="false">新規登録</button>
-      </div>
-
-      <p id="authErr" class="auth-err" role="alert" hidden></p>
-
-      <!-- ログイン -->
-      <form id="loginForm" class="auth-form" autocomplete="on" novalidate>
+      <p id="gateErr" class="auth-err" role="alert" hidden></p>
+      <form id="gateForm" class="auth-form" novalidate>
         <div class="fld">
-          <label for="login_email">メールアドレス</label>
-          <input id="login_email" name="email" type="email" inputmode="email"
-                 autocomplete="username" placeholder="you@example.com" required>
+          <label for="gate_webhook">Discord Webhook URL（必須）</label>
+          <input id="gate_webhook" name="webhook_url" type="text" inputmode="url"
+                 placeholder="https://discord.com/api/webhooks/…" required>
         </div>
         <div class="fld">
-          <label for="login_password">パスワード</label>
-          <input id="login_password" name="password" type="password"
-                 autocomplete="current-password" placeholder="パスワード" required>
+          <label for="gate_channel_label">チャンネル名（任意・表示用）</label>
+          <input id="gate_channel_label" name="channel_label" type="text" placeholder="例: 案件通知">
         </div>
-        <button type="submit" class="auth-submit" id="loginSubmit">ログイン</button>
+        <button type="submit" class="auth-submit" id="gateSave">設定して始める</button>
       </form>
-
-      <!-- 新規登録 -->
-      <form id="registerForm" class="auth-form" autocomplete="on" novalidate hidden>
-        <div class="fld">
-          <label for="reg_email">メールアドレス</label>
-          <input id="reg_email" name="email" type="email" inputmode="email"
-                 autocomplete="username" placeholder="you@example.com" required>
-        </div>
-        <div class="fld">
-          <label for="reg_password">パスワード</label>
-          <input id="reg_password" name="password" type="password"
-                 autocomplete="new-password" placeholder="8文字以上" required>
-        </div>
-        <div class="fld">
-          <label for="reg_password2">パスワード（確認）</label>
-          <input id="reg_password2" name="password2" type="password"
-                 autocomplete="new-password" placeholder="もう一度入力" required>
-        </div>
-        <button type="submit" class="auth-submit" id="registerSubmit">新規登録</button>
-      </form>
-
-      <div class="auth-or">または</div>
-
-      <button type="button" class="discord-btn" id="discordBtn">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.317 4.369A19.79 19.79 0 0 0 15.885 3c-.2.36-.43.84-.59 1.225a18.27 18.27 0 0 0-4.59 0A12.6 12.6 0 0 0 10.11 3a19.74 19.74 0 0 0-4.435 1.37C2.79 8.59 2.01 12.69 2.4 16.73a19.9 19.9 0 0 0 6.06 3.06c.49-.67.92-1.38 1.29-2.13-.71-.27-1.39-.6-2.03-.99.17-.13.34-.26.5-.4 3.92 1.83 8.16 1.83 12.03 0 .16.14.33.27.5.4-.65.39-1.33.72-2.04.99.37.75.8 1.46 1.29 2.13a19.88 19.88 0 0 0 6.06-3.06c.46-4.69-.79-8.75-3.34-12.36ZM8.84 14.6c-1.18 0-2.15-1.09-2.15-2.42 0-1.34.95-2.43 2.15-2.43 1.21 0 2.18 1.1 2.16 2.43 0 1.33-.95 2.42-2.16 2.42Zm6.32 0c-1.18 0-2.15-1.09-2.15-2.42 0-1.34.95-2.43 2.15-2.43 1.21 0 2.18 1.1 2.16 2.43 0 1.33-.95 2.42-2.16 2.42Z"/></svg>
-        Discordでログイン
-      </button>
+      <p class="gate-help">
+        取得方法：Discordのチャンネル設定 →「連携サービス」→「ウェブフックを作成」→ URLをコピーして貼り付け。
+      </p>
     </div>
   </div>
 
-  <div class="wrap" id="appRoot" hidden>
-    <header class="app">
-      <div class="app-head-row">
-        <div class="titles">
-          <h1>WorkMate — 受注代行アシスタント</h1>
-          <p class="sub">プロフィールから相性の良い案件を探し、応募文・返信文の<strong>下書き</strong>を用意します。応募・送信はあなた自身が行います。</p>
-        </div>
-        <div class="acct-bar" id="acctBar">
-          <div class="acct-id">
-            <span class="acct-name" id="acctName"></span>
-            <span class="acct-email" id="acctEmail" title="">—</span>
-          </div>
-          <div class="acct-actions">
-            <button type="button" id="openMypage" class="mini-btn">⚙ マイページ</button>
-            <button type="button" id="logoutBtn" class="mini-btn">ログアウト</button>
-          </div>
-        </div>
+  <!-- ===== app shell (v4): PC sidebar + topbar + screens + mobile bottom tabs ===== -->
+  <div id="appRoot" hidden>
+
+    <!-- sidebar (>=1024px) -->
+    <aside class="side" aria-label="メインナビゲーション">
+      <div class="brand">
+        <img class="brand-logo" src="/static/icon-192.png" alt="" onerror="this.style.display='none'">
+        <div class="brand-t"><strong>WorkMate</strong><span>受注代行アシスタント</span></div>
       </div>
-    </header>
-
-    <!-- ガイド付きプロフィール入力（要件1） -->
-    <section class="panel" aria-labelledby="inputHeading">
-      <div class="panel-head">
-        <h2 id="inputHeading">あなたのプロフィール</h2>
-        <span class="sub" id="profileSub">入力内容はこの端末に保存されます</span>
-        <button type="button" id="editProfile" class="mini-btn" hidden>✎ プロフィールを編集</button>
+      <nav class="nav">
+        <button type="button" class="nav-btn active" data-nav="home" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+          ホーム
+        </button>
+        <button type="button" class="nav-btn" data-nav="jobs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+          案件を探す
+          <span class="nav-badge" id="count-recommend"></span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="pipeline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9"/><path d="M4 12h9"/><path d="M4 18h9"/><path d="m16.5 5.5 1.8 1.8 3.2-3.3"/><path d="m16.5 16.5 1.8 1.8 3.2-3.3"/></svg>
+          進捗管理
+          <span class="nav-badge" id="navCountPipeline"></span>
+          <span class="alert-dot" id="pipeAlertDot" hidden></span>
+        </button>
+        <button type="button" class="nav-btn" data-nav="reward">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.2 12h.01M17.8 12h.01"/></svg>
+          報酬
+        </button>
+        <button type="button" class="nav-btn" data-nav="profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+          プロフィール
+        </button>
+      </nav>
+      <div class="side-foot">
+        <p class="side-note">応募・送信が自動で行われることはありません。案件探し・下書き・進捗管理をお手伝いします。</p>
       </div>
+    </aside>
 
-      <form id="profileForm" class="form-grid" autocomplete="off">
-        <!-- 対象サービス（プラットフォーム・複数選択可） -->
-        <div class="fld fld-wide">
-          <label id="platLabel">対象サービス（複数選択可）</label>
-          <p class="help">案件を探すクラウドソーシングを選んでください。<strong>Upwork は英語でのやり取り</strong>になります。</p>
-          <div class="plat-grid" role="group" aria-labelledby="platLabel" id="platGrid">
-            <label class="plat"><input type="checkbox" name="platform" value="crowdworks" checked><span class="box" aria-hidden="true"></span><span>クラウドワークス</span></label>
-            <label class="plat"><input type="checkbox" name="platform" value="coconala"><span class="box" aria-hidden="true"></span><span>ココナラ</span></label>
-            <label class="plat"><input type="checkbox" name="platform" value="lancers"><span class="box" aria-hidden="true"></span><span>ランサーズ</span></label>
-            <label class="plat disabled" title="Upworkはログイン必須＋bot対策のため現在は取得できません（規約回避はしません）"><input type="checkbox" name="platform" value="upwork" disabled><span class="box" aria-hidden="true"></span><span>Upwork<span class="en">（海外・近日対応）</span></span></label>
+    <!-- main column -->
+    <div class="main">
+      <header class="app">
+        <div class="app-head-row">
+          <div class="titles">
+            <img class="tb-logo" src="/static/icon-192.png" alt="WorkMate" onerror="this.style.display='none'">
+            <div class="tb-txt">
+              <h1 id="topTitle">ホーム</h1>
+              <p class="sub" id="topSub">今日の状況とベストマッチ</p>
+            </div>
           </div>
-          <div class="plat-overrides" id="platOverrides"></div>
-        </div>
-
-        <!-- 個人/法人 -->
-        <div class="fld fld-wide">
-          <label>登録区分</label>
-          <div class="seg" role="radiogroup" aria-label="登録区分">
-            <label><input type="radio" name="acct" value="individual" checked>個人</label>
-            <label><input type="radio" name="acct" value="corporate">法人</label>
-          </div>
-        </div>
-
-        <!-- 自己紹介 -->
-        <div class="fld">
-          <label for="f_intro">自己紹介</label>
-          <p class="help">あなたの強み・人柄が伝わるように。例：「丁寧なヒアリングと納期厳守を大切にしています。Web制作を中心に5年、個人事業主として活動中です。」</p>
-          <textarea id="f_intro" name="intro" placeholder="例）丁寧なヒアリングと納期厳守を大切にしています。…"></textarea>
-        </div>
-
-        <!-- 経歴・実績 -->
-        <div class="fld">
-          <label for="f_career">経歴・実績</label>
-          <p class="help">これまでの実績・経験年数・代表的な納品物など。例：「WordPressサイト制作30件、LP改善でCVR1.5倍、SEO記事200本以上。」</p>
-          <textarea id="f_career" name="career" placeholder="例）WordPressサイト制作30件、SEO記事200本以上 …"></textarea>
-        </div>
-
-        <!-- 得意分野/スキル（選択式・複数可 ＋ 任意の自由記述） -->
-        <div class="fld fld-wide">
-          <label id="skillsLabel">得意分野 / スキル（複数選択可）</label>
-          <p class="help">よく依頼されるスキルから選んでください（クリックで選択／複数可）。リストにないものは下の「その他」に入力できます。</p>
-          <div class="skill-picker" role="group" aria-labelledby="skillsLabel" id="skillPicker"></div>
-          <div class="skill-other">
-            <label for="f_skills_other" class="skill-other-lbl">その他（自由記述・任意）</label>
-            <input type="text" id="f_skills_other" name="skills_other" placeholder="例）Notion構築, 動画字幕, ○○業界の知識（カンマ区切り）">
+          <div class="acct-bar" id="acctBar">
+            <button type="button" class="icon-btn theme-toggle" aria-label="表示テーマを切り替え">
+              <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+              <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            </button>
+            <div class="acct-chip">
+              <span class="acct-avatar" id="acctAvatar" aria-hidden="true"></span>
+              <span class="acct-id">
+                <span class="acct-name" id="acctName"></span>
+                <span class="acct-email" id="acctEmail" title="">—</span>
+              </span>
+            </div>
+            <div class="acct-actions">
+              <button type="button" id="openMypage" class="mini-btn" aria-label="マイページ / 設定"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span class="btn-lbl">マイページ</span></button>
+              <button type="button" id="logoutBtn" class="mini-btn" aria-label="ログアウト"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span class="btn-lbl">ログアウト</span></button>
+            </div>
           </div>
         </div>
+      </header>
 
-        <!-- 希望単価 -->
-        <div class="fld">
-          <label for="f_rate">希望単価（最低ライン）</label>
-          <p class="help">この金額未満の案件は「対象外」として下げて表示します。空欄なら指定なし。</p>
-          <div class="suffix-wrap">
-            <input type="number" id="f_rate" name="rate" min="0" step="100" inputmode="numeric" placeholder="8000">
-            <span class="suffix">円以上</span>
+      <div class="content">
+        <!-- 全体通知 -->
+        <div id="devnote" class="devnote" hidden></div>
+        <div id="error" class="error" hidden></div>
+
+        <!-- ============ screen: ホーム (cockpit) ============ -->
+        <section id="screen-home" class="screen" aria-label="ホーム">
+          <div class="home-hero">
+            <div class="hh-txt">
+              <p class="hh-date" id="homeDate"></p>
+              <h2 class="hh-greet" id="homeGreeting">こんにちは</h2>
+              <p class="hh-sub">WorkMateがあなたに合う案件を探し、応募文の下書きまで用意します。応募・送信はあなた自身が行います。</p>
+            </div>
+            <button type="button" class="btn-primary hh-cta" id="homeSearchBtn">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+              案件を探す
+            </button>
           </div>
-        </div>
 
-        <!-- お断りしたい案件（NG） -->
-        <div class="fld">
-          <label for="f_ng">お断りしたい案件（NG）</label>
-          <p class="help">受けたくないジャンル・条件。例：「アダルト、ギャンブル、出会い系」（安全上のNGは自動でも除外されます）</p>
-          <input type="text" id="f_ng" name="ng" placeholder="アダルト, ギャンブル, 出会い系">
-        </div>
+          <div class="kpis" id="homeKpis">
+            <div class="kpi k-earn"><span class="kpi-l">今月の報酬</span><span class="kpi-v">—</span></div>
+            <div class="kpi k-active"><span class="kpi-l">進行中の案件</span><span class="kpi-v">—</span></div>
+            <div class="kpi k-wait"><span class="kpi-l">返事待ち</span><span class="kpi-v">—</span></div>
+            <div class="kpi k-done"><span class="kpi-l">納品完了</span><span class="kpi-v">—</span></div>
+          </div>
 
-        <!-- 自由記述（任意） -->
-        <div class="fld fld-wide">
-          <label for="f_free">詳細・自由記述（任意）</label>
-          <p class="help">既存のプロフィール文をそのまま貼り付けてもOK。上の項目に加えて検索に反映します。</p>
-          <textarea id="f_free" name="free" class="tall" placeholder="（任意）既存のプロフィール文や補足をそのまま貼り付け"></textarea>
-        </div>
+          <div class="home-cols">
+            <section class="home-block" aria-label="今日のベストマッチ">
+              <div class="hb-head">
+                <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.1L12 17l-5.6 3 1.2-6.1L3 9.6l6.3-.8Z"/></svg>今日のベストマッチ</h3>
+                <button type="button" class="linklike" data-nav="jobs">すべて見る →</button>
+              </div>
+              <div id="homeMatches"><p class="alert-none">読み込み中…</p></div>
+            </section>
+            <section class="home-block" aria-label="要対応">
+              <div class="hb-head">
+                <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg>要対応</h3>
+                <button type="button" class="linklike" data-nav="pipeline">進捗を見る →</button>
+              </div>
+              <div id="homeAlerts"><p class="alert-none">読み込み中…</p></div>
+            </section>
+          </div>
+        </section>
 
-        <div class="form-foot">
-          <button id="run" type="submit">保存して案件を探す</button>
-          <span class="saved-toast" id="savedToast" role="status">保存しました ✓</span>
-        </div>
-      </form>
-    </section>
+        <!-- ============ screen: 案件を探す ============ -->
+        <section id="screen-jobs" class="screen" aria-label="案件を探す" hidden>
+          <div class="jobs-toolbar">
+            <p class="jt-note">プロフィールとの相性スコア順に表示します。下書きはAIが用意し、応募はあなた自身が行います。</p>
+            <div class="jt-actions">
+              <button type="button" id="jobsEditBtn" class="mini-btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>条件を編集</button>
+              <button type="button" id="searchAgain" class="btn-primary sm"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>案件を探す</button>
+            </div>
+          </div>
 
-    <!-- 全体通知 -->
-    <div id="devnote" class="devnote" hidden></div>
-    <div id="error" class="error" hidden></div>
+          <section class="tabpanel" id="tab-recommend" role="tabpanel" aria-label="おすすめ案件">
+            <div id="summary" class="summary" hidden>
+              <h2>検索プロフィール（自動抽出）</h2>
+              <div class="sum-row" id="summaryRow"></div>
+            </div>
+            <div id="results">
+              <div class="empty-state">
+                <div class="es-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg></div>
+                <p class="es-title">ここにあなた向けの案件が並びます</p>
+                <p class="es-msg">「案件を探す」を押すと、選んだサービスの公開案件からプロフィールに合うものを相性スコア付きで表示します（初回は1〜2分かかることがあります）。</p>
+                <div class="es-actions">
+                  <button type="button" id="starterSearch" class="btn-primary">案件を探す</button>
+                  <button type="button" id="starterProfile" class="mini-btn">プロフィールを編集</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
 
-    <!-- タブ式ライフサイクル・ビュー（検索後／既存の進行中案件があるときに表示） -->
-    <div id="tabview" class="tabview" hidden>
-      <div class="tabs" role="tablist" aria-label="案件のステータス">
-        <button type="button" role="tab" id="tabbtn-recommend" data-tab="recommend" aria-selected="true" aria-controls="tab-recommend">📋 おすすめ案件 <span class="tab-count" id="count-recommend"></span></button>
-        <button type="button" role="tab" id="tabbtn-applied" data-tab="applied" aria-selected="false" aria-controls="tab-applied" tabindex="-1">📨 応募した案件 <span class="tab-count" id="count-applied"></span></button>
-        <button type="button" role="tab" id="tabbtn-done" data-tab="done" aria-selected="false" aria-controls="tab-done" tabindex="-1">✅ 完了 <span class="tab-count" id="count-done"></span></button>
-        <button type="button" role="tab" id="tabbtn-reward" data-tab="reward" aria-selected="false" aria-controls="tab-reward" tabindex="-1">💰 報酬</button>
+        <!-- ============ screen: 進捗管理 (応募中 + 完了) ============ -->
+        <section id="screen-pipeline" class="screen" aria-label="進捗管理" hidden>
+          <div class="seg-tabs" role="tablist" aria-label="進捗のステータス">
+            <button type="button" role="tab" id="tabbtn-applied" data-tab="applied" aria-selected="true" aria-controls="tab-applied">応募中 <span class="tab-count" id="count-applied"></span></button>
+            <button type="button" role="tab" id="tabbtn-done" data-tab="done" aria-selected="false" aria-controls="tab-done" tabindex="-1">完了 <span class="tab-count" id="count-done"></span></button>
+          </div>
+
+          <section class="tabpanel" id="tab-applied" role="tabpanel" aria-labelledby="tabbtn-applied" hidden>
+            <div id="appliedBody"></div>
+          </section>
+
+          <section class="tabpanel" id="tab-done" role="tabpanel" aria-labelledby="tabbtn-done" hidden>
+            <div id="doneBody"></div>
+          </section>
+        </section>
+
+        <!-- ============ screen: 報酬 ============ -->
+        <section id="screen-reward" class="screen" aria-label="報酬" hidden>
+          <section class="tabpanel" id="tab-reward" role="tabpanel" hidden>
+            <div class="panel-head">
+              <h2>報酬ダッシュボード<span id="dashDevTag" class="dev-tag" hidden>⚠️ オフライン表示</span></h2>
+              <button type="button" id="dashRefresh" class="mini-btn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>更新</button>
+            </div>
+            <div id="dashBody">
+              <div class="dash-loading"><span class="spinner sm" aria-hidden="true"></span>読み込み中…</div>
+            </div>
+          </section>
+        </section>
+
+        <!-- ============ screen: プロフィール ============ -->
+        <section id="screen-profile" class="screen" aria-label="プロフィール" hidden>
+          <div class="flow-note" aria-label="WorkMateの流れ">
+            <span class="fn-step"><span class="fn-n">1</span>プロフィール登録</span><span class="fn-sep" aria-hidden="true">→</span>
+            <span class="fn-step"><span class="fn-n">2</span>相性スコアで案件が届く</span><span class="fn-sep" aria-hidden="true">→</span>
+            <span class="fn-step"><span class="fn-n">3</span>AI下書きで応募</span><span class="fn-sep" aria-hidden="true">→</span>
+            <span class="fn-step"><span class="fn-n">4</span>成立したら担当AIが着手</span>
+          </div>
+
+          <section class="panel" aria-labelledby="inputHeading">
+            <div class="panel-head">
+              <h2 id="inputHeading">あなたのプロフィール</h2>
+              <span class="sub">入力内容はこの端末に保存されます</span>
+            </div>
+
+            <form id="profileForm" class="form-grid" autocomplete="off">
+              <!-- 対象サービス（プラットフォーム・複数選択可） -->
+              <div class="fld fld-wide">
+                <label id="platLabel">対象サービス（複数選択可）</label>
+                <p class="help">案件を探すクラウドソーシングを選んでください。<strong>Upwork は英語でのやり取り</strong>になります。</p>
+                <div class="plat-grid" role="group" aria-labelledby="platLabel" id="platGrid">
+                  <label class="plat"><input type="checkbox" name="platform" value="crowdworks" checked><span class="box" aria-hidden="true"></span><span>クラウドワークス</span></label>
+                  <label class="plat"><input type="checkbox" name="platform" value="coconala"><span class="box" aria-hidden="true"></span><span>ココナラ</span></label>
+                  <label class="plat"><input type="checkbox" name="platform" value="lancers"><span class="box" aria-hidden="true"></span><span>ランサーズ</span></label>
+                  <label class="plat disabled" title="Upworkはログイン必須＋bot対策のため現在は取得できません（規約回避はしません）"><input type="checkbox" name="platform" value="upwork" disabled><span class="box" aria-hidden="true"></span><span>Upwork<span class="en">（海外・近日対応）</span></span></label>
+                </div>
+                <div class="plat-overrides" id="platOverrides"></div>
+              </div>
+
+              <!-- 個人/法人 -->
+              <div class="fld fld-wide">
+                <label>登録区分</label>
+                <div class="seg" role="radiogroup" aria-label="登録区分">
+                  <label><input type="radio" name="acct" value="individual" checked>個人</label>
+                  <label><input type="radio" name="acct" value="corporate">法人</label>
+                </div>
+              </div>
+
+              <!-- 自己紹介 -->
+              <div class="fld">
+                <label for="f_intro">自己紹介</label>
+                <p class="help">あなたの強み・人柄が伝わるように。例：「丁寧なヒアリングと納期厳守を大切にしています。Web制作を中心に5年、個人事業主として活動中です。」</p>
+                <textarea id="f_intro" name="intro" placeholder="例）丁寧なヒアリングと納期厳守を大切にしています。…"></textarea>
+              </div>
+
+              <!-- 経歴・実績 -->
+              <div class="fld">
+                <label for="f_career">経歴・実績</label>
+                <p class="help">これまでの実績・経験年数・代表的な納品物など。例：「WordPressサイト制作30件、LP改善でCVR1.5倍、SEO記事200本以上。」</p>
+                <textarea id="f_career" name="career" placeholder="例）WordPressサイト制作30件、SEO記事200本以上 …"></textarea>
+              </div>
+
+              <!-- 得意分野/スキル（選択式・複数可 ＋ 任意の自由記述） -->
+              <div class="fld fld-wide">
+                <label id="skillsLabel">得意分野 / スキル（複数選択可）</label>
+                <p class="help">よく依頼されるスキルから選んでください（クリックで選択／複数可）。リストにないものは下の「その他」に入力できます。</p>
+                <div class="skill-picker" role="group" aria-labelledby="skillsLabel" id="skillPicker"></div>
+                <div class="skill-other">
+                  <label for="f_skills_other" class="skill-other-lbl">その他（自由記述・任意）</label>
+                  <input type="text" id="f_skills_other" name="skills_other" placeholder="例）Notion構築, 動画字幕, ○○業界の知識（カンマ区切り）">
+                </div>
+              </div>
+
+              <!-- 希望単価 -->
+              <div class="fld">
+                <label for="f_rate">希望単価（最低ライン）</label>
+                <p class="help">この金額未満の案件は「対象外」として下げて表示します。空欄なら指定なし。</p>
+                <div class="suffix-wrap">
+                  <input type="number" id="f_rate" name="rate" min="0" step="100" inputmode="numeric" placeholder="8000">
+                  <span class="suffix">円以上</span>
+                </div>
+              </div>
+
+              <!-- お断りしたい案件（NG） -->
+              <div class="fld">
+                <label for="f_ng">お断りしたい案件（NG）</label>
+                <p class="help">受けたくないジャンル・条件。例：「アダルト、ギャンブル、出会い系」（安全上のNGは自動でも除外されます）</p>
+                <input type="text" id="f_ng" name="ng" placeholder="アダルト, ギャンブル, 出会い系">
+              </div>
+
+              <!-- 自由記述（任意） -->
+              <div class="fld fld-wide">
+                <label for="f_free">詳細・自由記述（任意）</label>
+                <p class="help">既存のプロフィール文をそのまま貼り付けてもOK。上の項目に加えて検索に反映します。</p>
+                <textarea id="f_free" name="free" class="tall" placeholder="（任意）既存のプロフィール文や補足をそのまま貼り付け"></textarea>
+              </div>
+
+              <div class="form-foot">
+                <button id="run" type="submit">保存して案件を探す</button>
+                <span class="saved-toast" id="savedToast" role="status">保存しました ✓</span>
+              </div>
+            </form>
+          </section>
+        </section>
       </div>
-
-      <section class="tabpanel" id="tab-recommend" role="tabpanel" aria-labelledby="tabbtn-recommend">
-        <div id="summary" class="summary" hidden>
-          <h2>プロフィールから自動抽出</h2>
-          <div class="sum-row" id="summaryRow"></div>
-        </div>
-        <div id="results"></div>
-      </section>
-
-      <section class="tabpanel" id="tab-applied" role="tabpanel" aria-labelledby="tabbtn-applied" hidden>
-        <div id="appliedBody"></div>
-      </section>
-
-      <section class="tabpanel" id="tab-done" role="tabpanel" aria-labelledby="tabbtn-done" hidden>
-        <div id="doneBody"></div>
-      </section>
-
-      <section class="tabpanel" id="tab-reward" role="tabpanel" aria-labelledby="tabbtn-reward" hidden>
-        <div class="panel-head">
-          <h2>報酬ダッシュボード<span id="dashDevTag" class="dev-tag" hidden>⚠️ オフライン表示</span></h2>
-          <button type="button" id="dashRefresh" class="mini-btn">更新</button>
-        </div>
-        <div id="dashBody">
-          <div class="dash-loading"><span class="spinner sm" aria-hidden="true"></span>読み込み中…</div>
-        </div>
-      </section>
     </div>
+
+    <!-- bottom tab bar (mobile / tablet) -->
+    <nav class="tabbar" aria-label="メインナビゲーション">
+      <button type="button" class="active" data-nav="home" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+        <span>ホーム</span>
+      </button>
+      <button type="button" data-nav="jobs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+        <span>案件</span>
+      </button>
+      <button type="button" data-nav="pipeline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9"/><path d="M4 12h9"/><path d="M4 18h9"/><path d="m16.5 5.5 1.8 1.8 3.2-3.3"/><path d="m16.5 16.5 1.8 1.8 3.2-3.3"/></svg>
+        <span>進捗</span>
+        <i class="alert-dot" id="tabbarPipeDot" hidden></i>
+      </button>
+      <button type="button" data-nav="reward">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.2 12h.01M17.8 12h.01"/></svg>
+        <span>報酬</span>
+      </button>
+      <button type="button" data-nav="profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+        <span>プロフ</span>
+      </button>
+    </nav>
   </div>
 
   <!-- ===== マイページ / 設定（オーバーレイ・ログイン後いつでも開ける） ===== -->
@@ -1043,7 +1445,7 @@
     <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="mypageTitle">
       <div class="panel-head">
         <h2 id="mypageTitle">マイページ / 設定</h2>
-        <button type="button" id="mypageBack" class="mini-btn">✕ 閉じる</button>
+        <button type="button" id="mypageBack" class="mini-btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>閉じる</button>
       </div>
 
       <div class="acct-detail">
@@ -1201,6 +1603,8 @@
       dashBody: $("dashBody"), dashRefresh: $("dashRefresh"), dashDevTag: $("dashDevTag"),
       // account / auth layer
       bootLoading: $("bootLoading"), authScreen: $("authScreen"), appRoot: $("appRoot"),
+      webhookGate: $("webhookGate"), gateForm: $("gateForm"), gate_webhook: $("gate_webhook"),
+      gate_channel_label: $("gate_channel_label"), gateSave: $("gateSave"), gateErr: $("gateErr"),
       authErr: $("authErr"), loginForm: $("loginForm"), registerForm: $("registerForm"),
       loginSubmit: $("loginSubmit"), registerSubmit: $("registerSubmit"),
       authtabLogin: $("authtab-login"), authtabRegister: $("authtab-register"),
@@ -1218,10 +1622,13 @@
     // ----- session state -----
     var STATE = {
       jobs: [],                 // last rendered search jobs (matches+excluded) — index for pipeline tabs
+      searchInFlight: false,    // guards /api/run against multi-CTA double fire
       profileText: "",          // profile_text used for the last search (for on-demand /api/draft)
       jobStatus: loadStatusMap(),
       dashboard: null,          // last dashboard payload (real or local fallback)
       activeTab: "recommend",
+      screen: "home",           // v4 shell: current top-level screen
+      pipeSub: "applied",       // v4 shell: last-selected pipeline sub-tab (応募中/完了)
       pipelineEntered: false,   // has the tabbed view been revealed yet
       // per-service profile overrides: { platform: "free-text" }. Source of truth
       // for the override textareas; persisted via the SAME form mechanism as the
@@ -1580,6 +1987,10 @@
         if (btn) { btn.setAttribute("aria-selected", on ? "true" : "false"); btn.tabIndex = on ? 0 : -1; }
         if (panel) panel.hidden = !on;
       });
+      // v4 shell: each tab lives inside a top-level screen — keep them in sync
+      // (recommend→案件を探す, applied/done→進捗管理, reward→報酬).
+      if (name === "applied" || name === "done") STATE.pipeSub = name;
+      if (TAB_TO_SCREEN[name]) showScreen(TAB_TO_SCREEN[name]);
     }
     function setTabCount(name, n) {
       var s = $("count-" + name);
@@ -1588,11 +1999,12 @@
     // Reveal the tabbed view on initial load for a RETURNING user who already has
     // pipeline jobs (so they land on their work without re-running a 90s search).
     function maybeRevealOnInit(appliedCount, doneCount) {
+      // v4 shell: a returning user lands on the ホーム cockpit, which already
+      // surfaces the pipeline (KPIs + 要対応 + badges) — no forced navigation.
       if (STATE.pipelineEntered) return;
       if (appliedCount > 0 || doneCount > 0) {
-        showTabView();
-        collapseProfileForm();
-        activateTab(appliedCount > 0 ? "applied" : "done");
+        STATE.pipelineEntered = true;
+        STATE.pipeSub = appliedCount > 0 ? "applied" : "done";
       }
     }
 
@@ -1695,9 +2107,8 @@
     // collapse the long profile form into a compact "edit" affordance after a
     // successful search, so the results are clearly the new focus.
     function collapseProfileForm() {
-      if (els.form) els.form.hidden = true;
-      if (els.profileSub) els.profileSub.hidden = true;
-      if (els.editProfile) els.editProfile.hidden = false;
+      // v4 shell: the profile lives on its own screen (results are on 案件を探す),
+      // so there is nothing to collapse anymore — intentionally a no-op.
     }
     function expandProfileForm(scrollToForm) {
       if (els.form) els.form.hidden = false;
@@ -1896,6 +2307,14 @@
         el("span", { class: "score" }, "★ " + (Number(job.score) || 0)),
         document.createTextNode(" · " + String(job.winnability || (job.eligible ? "—" : "対象外")))
       ]);
+      // tiny match meter (presentation only): makes the 0–100 score scannable
+      if (job.eligible) {
+        var scoreVal = Math.max(0, Math.min(100, Number(job.score) || 0));
+        var meterFill = el("i");
+        meterFill.style.width = scoreVal + "%";
+        badge.appendChild(el("i", { class: "meter", "aria-hidden": "true" }, [meterFill]));
+        badge.title = "プロフィールとの適合度 " + scoreVal + " / 100";
+      }
       var titleBox = el("div", { style: "flex:1 1 60%; min-width:0;" }, [
         el("h3", null, String(job.title || "(無題)")),
         el("p", { class: "client" }, "クライアント: " + String(job.client || "—"))
@@ -1927,13 +2346,13 @@
         card.appendChild(sk);
       }
 
-      // apply button — opens apply_url only; NO submit/auto-apply. Only render an
-      // http(s) URL as a link (never a javascript:/data: scheme).
-      if (/^https?:\/\//i.test(String(job.apply_url || ""))) {
+      // apply button — opens apply_url only; NO submit/auto-apply.
+      var applyHref = safeHttpUrl(job.apply_url);
+      if (applyHref) {
         card.appendChild(
           el("div", { class: "apply" }, [
             el("a", {
-              class: "apply-link", href: String(job.apply_url),
+              class: "apply-link", href: applyHref,
               target: "_blank", rel: "noopener noreferrer"
             }, "▶ 応募ページを開く")
           ])
@@ -2054,10 +2473,12 @@
 
       clear(els.results);
 
+      // members see a clean count; a non-live mode (dev/sample) still surfaces
+      // honestly so a test payload can never silently pass as production data.
       var head = el("div", { class: "list-head" }, [
         el("h2", null, "あなたへのおすすめ案件"),
         el("span", { class: "count" }, matches.length + " 件"
-          + (data.mode ? "（mode: " + esc(data.mode) + "）" : ""))
+          + ((data.mode && data.mode !== "live") ? "（mode: " + esc(data.mode) + "）" : ""))
       ]);
       els.results.appendChild(head);
 
@@ -2065,7 +2486,7 @@
         var emptyMsg = excluded.length
           ? "今の公開案件 " + excluded.length + " 件の中に、あなたのプロフィールに合うものはありませんでした。対象サービスを増やすか、得意分野・スキルを調整してみてください（下の「対象外」で全件を確認できます）。"
           : "公開案件が取得できませんでした。少し時間をおくか、対象サービスを変えて試してみてください。";
-        els.results.appendChild(el("div", { class: "empty-state" }, emptyMsg));
+        els.results.appendChild(emptyState(emptyMsg, "条件に合う案件が見つかりませんでした"));
       } else {
         matches.forEach(function (j) { els.results.appendChild(renderJob(j)); });
       }
@@ -2110,8 +2531,18 @@
       if (typeof d.text === "string") return d.text;
       return "";
     }
+    // Untrusted URLs (crowdsourcing job data / stored deliverables) may carry
+    // javascript:/data: schemes — allow ONLY http(s) into href.
+    function safeHttpUrl(v) {
+      if (!v) return "";
+      try {
+        var u = new URL(String(v), location.origin);
+        if (u.protocol === "http:" || u.protocol === "https:") return u.href;
+      } catch (_) {}
+      return "";
+    }
     function deliverableUrl(d) {
-      return (d && typeof d === "object" && d.url) ? String(d.url) : "";
+      return (d && typeof d === "object" && d.url) ? safeHttpUrl(d.url) : "";
     }
     function hasDeliverable(it) {
       return !!deliverableText(it.deliverable) || !!deliverableUrl(it.deliverable) || it.status === "納品完了";
@@ -2193,9 +2624,20 @@
       return {
         days: days,
         label: days === 0 ? "今日応募" : (days + "日前に応募"),
+        jst: jstDateLabel(t),               // exact JST timestamp for the tooltip
         warn: days >= 7,
         noReply: days >= 7 && status === "応募完了"
       };
+    }
+    // JST (Asia/Tokyo) date-time label — dates shown to members are always JST.
+    function jstDateLabel(ms) {
+      try {
+        return new Date(ms).toLocaleString("ja-JP", {
+          timeZone: "Asia/Tokyo",
+          year: "numeric", month: "numeric", day: "numeric",
+          hour: "2-digit", minute: "2-digit"
+        }) + "（日本時間）";
+      } catch (_) { return ""; }
     }
     function displayBudget(item) {
       if (item.budget && typeof item.budget === "string" && /\D/.test(item.budget)) return item.budget;
@@ -2203,8 +2645,18 @@
       if (item.budget) return String(item.budget);
       return "—";
     }
-    function emptyState(msg) {
-      return el("div", { class: "empty-state" }, msg);
+    // presentation-only: icon tile + optional bold title + guidance message
+    // (single-argument calls keep working: emptyState("...") renders msg only).
+    function emptyState(msg, title) {
+      var box = el("div", { class: "empty-state" });
+      var ico = el("div", { class: "es-ico", "aria-hidden": "true" });
+      // static SVG literal only — never user data (the rest of the app builds
+      // DOM via el()/textContent; this innerHTML carries no dynamic content).
+      ico.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-5l-2 3h-6l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/></svg>';
+      box.appendChild(ico);
+      if (title) box.appendChild(el("p", { class: "es-title" }, title));
+      box.appendChild(el("p", { class: "es-msg" }, msg));
+      return box;
     }
 
     // ----- render: one 応募した案件 card (aging + 契約成立 button) -----
@@ -2242,13 +2694,28 @@
       var ag = agingInfo(item.applied_at, item.status);
       if (ag) {
         var ar = el("div", { class: "aging-row" });
-        ar.appendChild(el("span", { class: "age" + (ag.warn ? " warn" : "") },
-          "🗓 " + ag.label + (ag.warn ? "・1週間経過" : "")));
+        ar.appendChild(el("span", {
+          class: "age" + (ag.warn ? " warn" : ""),
+          title: ag.jst ? ("応募日時: " + ag.jst) : null
+        }, "🗓 " + ag.label + (ag.warn ? "・1週間経過" : "")));
         if (ag.noReply) {
           ar.appendChild(el("span", { class: "no-reply-hint" },
             "そろそろ脈なしかも… 返信や進展がなければ、ほかの案件も検討してみましょう。"));
         }
         card.appendChild(ar);
+      }
+
+      // Apply-page button (same as the おすすめ tab) so the user can jump straight
+      // to the job's application page from the 応募した案件 tab too. Only render an
+      // http(s) URL as a link (never a javascript:/data: scheme).
+      var appliedUrl = safeHttpUrl(item.url || item.apply_url || "");
+      if (appliedUrl) {
+        var applyRow = el("div", { style: "margin:6px 0 2px;" });
+        applyRow.appendChild(el("a", {
+          class: "apply-link", href: appliedUrl,
+          target: "_blank", rel: "noopener noreferrer"
+        }, "▶ 応募ページを開く"));
+        card.appendChild(applyRow);
       }
 
       var sw = el("div", { class: "status-row" });
@@ -2302,14 +2769,10 @@
         }
         var actions = el("div", { class: "deliverable-actions" });
         if (text) actions.appendChild(copyButton("📋 成果物をコピー", function () { return text; }));
-        var safeUrl = /^https?:\/\//i.test(String(url || "")) ? String(url) : "";
-        if (safeUrl) {
+        if (url) {
           actions.appendChild(el("a", {
-            class: "dl-link", href: safeUrl, target: "_blank", rel: "noopener noreferrer", download: ""
+            class: "dl-link", href: url, target: "_blank", rel: "noopener noreferrer", download: ""
           }, "⬇ ダウンロード / 開く"));
-        } else if (url) {
-          // Never render a non-http(s) scheme (e.g. javascript:) as a link — show as text.
-          actions.appendChild(el("span", { class: "deliverable-note" }, "リンク: " + String(url)));
         }
         block.appendChild(actions);
         block.appendChild(el("p", { class: "deliverable-note" },
@@ -2340,7 +2803,8 @@
       clear(els.appliedBody);
       if (!applied.length) {
         els.appliedBody.appendChild(emptyState(
-          "「応募完了」にした案件がここに並びます。おすすめ案件のカードで「応募完了にする」を押すと追加されます。"));
+          "おすすめ案件のカードで「応募完了にする」を押すと、ここに追加されて進捗を管理できます。",
+          "応募した案件はまだありません"));
       } else {
         applied.forEach(function (it) { els.appliedBody.appendChild(renderAppliedJob(it)); });
       }
@@ -2348,7 +2812,8 @@
       clear(els.doneBody);
       if (!done.length) {
         els.doneBody.appendChild(emptyState(
-          "担当エージェントの成果物（納品物）が届くと、ここに表示されます。"));
+          "担当エージェントの成果物（納品物）が届くと、ここに表示されます。",
+          "完了した案件はまだありません"));
       } else {
         done.forEach(function (it) { els.doneBody.appendChild(renderDoneJob(it)); });
       }
@@ -2356,10 +2821,15 @@
       setTabCount("applied", applied.length);
       setTabCount("done", done.length);
       maybeRevealOnInit(applied.length, done.length);
+      updateNavBadges(applied.length, done.length);   // v4 shell: sidebar 進捗 badge
+      renderHome();                                   // v4 home cockpit mirrors the pipeline
     }
 
     // ----- network: real path is POST /api/run -----
     function runPipeline() {
+      // in-flight guard: the search is reachable from several CTAs (home hero,
+      // jobs toolbar, empty-state) — a second tap must not start a parallel /api/run.
+      if (STATE.searchInFlight) return;
       var f = readForm();
       var profile_text = compileProfileText(f);
       var platforms = Array.isArray(f.platforms) ? f.platforms : [];
@@ -2384,6 +2854,7 @@
       // an override of the rate/profile the user actually entered.
       var body = { profile_text: profile_text, mode: "live", platforms: platforms };
 
+      STATE.searchInFlight = true;
       setLoading(true);
       showTabView();              // reveal the tabbed view
       activateTab("recommend");   // searching state shows in the おすすめ tab
@@ -2432,11 +2903,13 @@
         showFetchError(detail);
         els.summary.hidden = true;
         clear(els.results);
-      }).then(function () {
+      }).then(finishRun, finishRun);
+      function finishRun() {
         if (timer) clearTimeout(timer);
         stopSearching();          // stop the elapsed-seconds counter / staged hints
+        STATE.searchInFlight = false;
         setLoading(false);
-      });
+      }
     }
 
     // ----- dashboard (報酬 tab): GET /api/dashboard, DEV fallback = local tally -----
@@ -2735,6 +3208,9 @@
       var name = a.display_name || email || "メンバー";
       if (els.acctName) els.acctName.textContent = name;
       if (els.acctEmail) { els.acctEmail.textContent = email || "—"; els.acctEmail.title = email || ""; }
+      // v4 shell: avatar initial in the topbar (presentation only)
+      var av = $("acctAvatar");
+      if (av) av.textContent = String(name || "M").trim().charAt(0).toUpperCase();
     }
     function populateMypage(a) {
       a = a || {};
@@ -2763,8 +3239,77 @@
       applyAccountSeparation(account);   // wipe BEFORE initApp restores anything
       renderAccountBar(account);
       populateMypage(account);
+      // Mandatory setup gate: the 契約成立 通知先 (Discord Webhook URL) MUST be set
+      // before the app can be used. Block here until it is configured.
+      if (!dispatchInfo(account).configured) {
+        showWebhookGate();
+        return;
+      }
       showApp();
       initApp();
+    }
+
+    function showWebhookGate() {
+      if (els.bootLoading) els.bootLoading.hidden = true;
+      if (els.authScreen) els.authScreen.hidden = true;
+      if (els.appRoot) els.appRoot.hidden = true;
+      if (els.webhookGate) els.webhookGate.hidden = false;
+      if (els.gate_webhook) { try { els.gate_webhook.focus(); } catch (_) {} }
+    }
+
+    function saveWebhookGate(e) {
+      if (e) e.preventDefault();
+      if (els.gateErr) els.gateErr.hidden = true;
+      var webhook = (els.gate_webhook && els.gate_webhook.value || "").trim();
+      var label = (els.gate_channel_label && els.gate_channel_label.value || "").trim();
+      var gateErr = function (msg) {
+        if (els.gateErr) { els.gateErr.textContent = msg; els.gateErr.hidden = false; }
+      };
+      if (!webhook) { gateErr("Discord Webhook URL は必須です。設定してください。"); return; }
+      if (!/^https:\/\/discord(app)?\.com\/api\/webhooks\/\d+\/[\w-]+/i.test(webhook)) {
+        gateErr("DiscordのWebhook URLの形式が正しくないようです。チャンネル設定の「連携サービス」→「ウェブフックを作成」で取得したURLを貼ってください。");
+        return;
+      }
+      var btn = els.gateSave, orig = btn ? btn.textContent : "";
+      if (btn) {
+        btn.disabled = true; clear(btn);
+        btn.appendChild(el("span", { class: "spinner", "aria-hidden": "true" }));
+        btn.appendChild(document.createTextNode("保存中…"));
+      }
+      var restoreBtn = function () {
+        if (btn) { btn.disabled = false; clear(btn); btn.appendChild(document.createTextNode(orig || "設定して始める")); }
+      };
+      var data;
+      apiFetch("/api/account/dispatch-config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ webhook_url: webhook, channel_label: label })
+      }).then(function (res) {
+        return res.text().then(function (t) {
+          try { data = t ? JSON.parse(t) : null; } catch (_) { data = null; }
+          if (!res.ok || (data && data.ok === false)) {
+            throw new Error((data && (data.error || data.message)) || ("HTTP " + res.status));
+          }
+        });
+      }).then(function () {
+        // Reflect the SERVER's truth onto the account, then enter the app.
+        var acct = STATE.account || {};
+        if (data && data.dispatch && typeof data.dispatch === "object") acct.dispatch = data.dispatch;
+        else if (data && data.account) acct = data.account;
+        STATE.account = acct;
+        if (!dispatchInfo(acct).configured) {
+          gateErr("設定を保存できませんでした。URLをご確認のうえ、もう一度お試しください。");
+          restoreBtn();
+          return;
+        }
+        populateMypage(acct);
+        if (els.webhookGate) els.webhookGate.hidden = true;
+        showApp();
+        initApp();
+      }).catch(function (err) {
+        gateErr((err && err.message) || "保存に失敗しました。時間をおいて再度お試しください。");
+        restoreBtn();
+      });
     }
 
     // ----- bootstrap: GET /api/auth/me -> show app (cockpit) or login screen -----
@@ -2957,8 +3502,268 @@
       if (e.key === "Escape" && els.mypageOverlay && !els.mypageOverlay.hidden) closeMypage();
     });
     if (els.dispatchForm) els.dispatchForm.addEventListener("submit", saveDispatchConfig);
+    if (els.gateForm) els.gateForm.addEventListener("submit", saveWebhookGate);
 
-    // ----- boot: store any Discord ?session=, then verify before showing anything -----
+    // =================================================================== //
+    // v4 shell — sidebar/bottom-tab navigation, home cockpit, light/dark   //
+    // theming. Presentation layer ONLY: no API call, fetch body, auth      //
+    // flow, or existing localStorage key is changed by anything below.     //
+    // =================================================================== //
+
+    var SCREENS = ["home", "jobs", "pipeline", "reward", "profile"];
+    var SCREEN_META = {
+      home:     { title: "ホーム",       sub: "今日の状況とベストマッチ" },
+      jobs:     { title: "案件を探す",   sub: "相性スコア順のおすすめとAI下書き" },
+      pipeline: { title: "進捗管理",     sub: "応募〜納品までの案件ステータス" },
+      reward:   { title: "報酬",         sub: "今月の報酬と月別の実績" },
+      profile:  { title: "プロフィール", sub: "案件マッチングのもとになる情報" }
+    };
+    var TAB_TO_SCREEN = { recommend: "jobs", applied: "pipeline", done: "pipeline", reward: "reward" };
+
+    function showScreen(name) {
+      if (SCREENS.indexOf(name) < 0) name = "home";
+      STATE.screen = name;
+      SCREENS.forEach(function (s) {
+        var sec = $("screen-" + s);
+        if (sec) sec.hidden = (s !== name);
+      });
+      [].forEach.call(document.querySelectorAll(".nav-btn[data-nav], .tabbar button[data-nav]"), function (b) {
+        var on = b.getAttribute("data-nav") === name;
+        b.classList.toggle("active", on);
+        if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      });
+      var meta = SCREEN_META[name] || {};
+      var tt = $("topTitle"), ts = $("topSub");
+      if (tt) tt.textContent = meta.title || "WorkMate";
+      if (ts) ts.textContent = meta.sub || "";
+      if (name === "home") renderHome();
+      try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (_) { window.scrollTo(0, 0); }
+    }
+    function navTo(name) {
+      // tabs are the inner unit; screens are the outer unit — route via the
+      // existing activateTab so panel visibility stays consistent everywhere.
+      if (name === "jobs") { activateTab("recommend"); return; }
+      if (name === "pipeline") { activateTab(STATE.pipeSub === "done" ? "done" : "applied"); return; }
+      if (name === "reward") { activateTab("reward"); return; }
+      showScreen(name);
+    }
+    function updateNavBadges(appliedN, doneN) {
+      var total = (Number(appliedN) || 0) + (Number(doneN) || 0);
+      var b = $("navCountPipeline");
+      if (b) b.textContent = total > 0 ? String(total) : "";
+    }
+
+    // Home/jobs CTA: run a search with the saved profile, or (if the profile is
+    // still empty) take the user to the profile screen first. Reuses the exact
+    // submit path (saveForm + runPipeline) — no new search contract.
+    function startSearchFromCta() {
+      var f = readForm();
+      if (!f.intro && !f.career && !f.skills && !f.free) {
+        showScreen("profile");
+        try { els.f_intro.focus(); } catch (_) {}
+        return;
+      }
+      saveForm();
+      runPipeline();
+    }
+    // Jump from a home "best match" row to its full card on the jobs screen.
+    function jumpToJob(id) {
+      activateTab("recommend");
+      requestAnimationFrame(function () {
+        var target = null;
+        var list = els.results ? els.results.querySelectorAll("[data-jobid]") : [];
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].getAttribute("data-jobid") === String(id)) { target = list[i]; break; }
+        }
+        if (target && target.scrollIntoView) {
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          target.classList.add("flash");
+          setTimeout(function () { target.classList.remove("flash"); }, 1800);
+        }
+      });
+    }
+
+    function greetingLabel() {
+      var h;
+      try {
+        h = Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Tokyo", hour: "2-digit", hour12: false }));
+      } catch (_) { h = new Date().getHours(); }
+      if (h >= 5 && h < 11) return "おはようございます";
+      if (h >= 11 && h < 18) return "こんにちは";
+      return "こんばんは";
+    }
+
+    // ----- home cockpit: greeting + KPIs + best matches + 要対応 alerts -----
+    // Renders ONLY from data the app already has (dashboard payload, last search
+    // results, local status map) — zero new API calls.
+    function renderHome() {
+      if (!STATE.appInited) return;
+
+      var g = $("homeGreeting"), dt = $("homeDate");
+      var acct = STATE.account || {};
+      var name = acct.display_name || acct.email || "メンバー";
+      if (g) g.textContent = greetingLabel() + "、" + name + " さん";
+      if (dt) {
+        try {
+          dt.textContent = new Date().toLocaleDateString("ja-JP", {
+            timeZone: "Asia/Tokyo", year: "numeric", month: "long", day: "numeric", weekday: "short"
+          });
+        } catch (_) { dt.textContent = ""; }
+      }
+
+      // KPI cards (dashboard truth; local fallback numbers if the server is down)
+      var k = $("homeKpis");
+      if (k) {
+        clear(k);
+        var d = readDash(STATE.dashboard || {});
+        var counts = d.counts || {};
+        [
+          { label: "今月の報酬",   val: yen(d.earnings),                              cls: "k-earn" },
+          { label: "進行中の案件", val: String(Number(d.applying) || 0),  unit: "件", cls: "k-active" },
+          { label: "返事待ち",     val: String(Number(counts["応募完了"]) || 0), unit: "件", cls: "k-wait" },
+          { label: "納品完了",     val: String(Number(counts["納品完了"]) || 0), unit: "件", cls: "k-done" }
+        ].forEach(function (x) {
+          k.appendChild(el("div", { class: "kpi " + x.cls }, [
+            el("span", { class: "kpi-l" }, x.label),
+            el("span", { class: "kpi-v" }, [
+              document.createTextNode(x.val),
+              x.unit ? el("small", null, x.unit) : null
+            ])
+          ]));
+        });
+      }
+
+      // best matches: top 3 eligible jobs by score from the last search
+      var m = $("homeMatches");
+      if (m) {
+        clear(m);
+        var jobs = (STATE.jobs || []).filter(function (j) { return j && j.eligible; });
+        jobs = jobs.slice().sort(function (a, b) {
+          return (Number(b.score) || 0) - (Number(a.score) || 0);
+        }).slice(0, 3);
+        if (!jobs.length) {
+          var f = readForm();
+          var hasProfile = !!(f.intro || f.career || f.skills || f.free);
+          var box = el("div", { class: "home-cta" }, [
+            el("p", { class: "hc-t" }, hasProfile ? "今日のベストマッチを探しましょう" : "まずはプロフィールを登録しましょう"),
+            el("p", { class: "hc-m" }, hasProfile
+              ? "最新の公開案件から、あなたのプロフィールに合う案件を相性スコア順に表示します。"
+              : "自己紹介・得意分野を入れると、相性スコア付きであなた向けの案件が届きます。")
+          ]);
+          var cta = el("button", { type: "button", class: "btn-primary" },
+            hasProfile ? "案件を探す" : "プロフィールを入力");
+          cta.addEventListener("click", function () {
+            if (hasProfile) startSearchFromCta(); else showScreen("profile");
+          });
+          box.appendChild(cta);
+          m.appendChild(box);
+        } else {
+          jobs.forEach(function (j) {
+            var row = el("button", { type: "button", class: "match-row" }, [
+              el("span", { class: "badge " + badgeClass(j) }, [
+                el("span", { class: "score" }, "★ " + (Number(j.score) || 0))
+              ]),
+              el("span", { class: "mr-main" }, [
+                el("span", { class: "mr-title" }, String(j.title || "(無題)")),
+                el("span", { class: "mr-sub" }, [
+                  platformChip(j.platform),
+                  document.createTextNode(String(j.budget || ""))
+                ])
+              ]),
+              el("span", { class: "mr-go", "aria-hidden": "true" }, "→")
+            ]);
+            row.addEventListener("click", function () { jumpToJob(j.id); });
+            m.appendChild(row);
+          });
+        }
+      }
+
+      // 要対応: undelivered dispatch (durable server flag) + stale applications
+      var a = $("homeAlerts");
+      var alerts = [];
+      pipelineItems().forEach(function (it) {
+        if (it.dispatch_pending) { alerts.push({ type: "dispatch", it: it }); return; }
+        var ag = agingInfo(it.applied_at, it.status);
+        if (ag && ag.noReply) alerts.push({ type: "stale", it: it });
+      });
+      if (a) {
+        clear(a);
+        if (!alerts.length) {
+          a.appendChild(el("p", { class: "alert-none" }, "対応が必要な項目はありません"));
+        } else {
+          alerts.slice(0, 4).forEach(function (x) {
+            var msg = x.type === "dispatch"
+              ? "担当AIへの通知が未送信です — タップして再送"
+              : "応募から1週間、返信がありません";
+            var row = el("button", {
+              type: "button",
+              class: "alert-row " + (x.type === "dispatch" ? "a-bad" : "a-warn")
+            }, [
+              el("span", { class: "ar-t" }, String(x.it.title || "(無題)")),
+              el("span", { class: "ar-m" }, msg)
+            ]);
+            row.addEventListener("click", function () {
+              activateTab(hasDeliverable(x.it) ? "done" : "applied");
+            });
+            a.appendChild(row);
+          });
+        }
+      }
+      var has = alerts.length > 0;
+      var d1 = $("pipeAlertDot"); if (d1) d1.hidden = !has;
+      var d2 = $("tabbarPipeDot"); if (d2) d2.hidden = !has;
+    }
+
+    // ----- theme (light / dark) -----
+    // NEW presentation-only localStorage key. It is a DEVICE preference (like
+    // OS dark mode), not account data — intentionally survives logout and is
+    // not part of the account-separation wipe. No existing key is touched.
+    var LS_THEME = "workmate.theme.v1";
+    function storedTheme() {
+      try { return localStorage.getItem(LS_THEME) || ""; } catch (_) { return ""; }
+    }
+    function prefersDark() {
+      try { return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }
+      catch (_) { return false; }
+    }
+    function applyTheme(t) {
+      t = (t === "dark") ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute("content", t === "dark" ? "#0b1417" : "#f1f4f3");
+      [].forEach.call(document.querySelectorAll(".theme-toggle"), function (b) {
+        b.setAttribute("aria-label", t === "dark" ? "ライトモードに切り替え" : "ダークモードに切り替え");
+      });
+    }
+    function toggleTheme() {
+      var next = (document.documentElement.getAttribute("data-theme") === "dark") ? "light" : "dark";
+      try { localStorage.setItem(LS_THEME, next); } catch (_) {}
+      applyTheme(next);
+    }
+    function initTheme() {
+      applyTheme(storedTheme() || (prefersDark() ? "dark" : "light"));
+      try {
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function (e) {
+          if (!storedTheme()) applyTheme(e.matches ? "dark" : "light");
+        });
+      } catch (_) {}
+    }
+
+    // ----- v4 wiring -----
+    [].forEach.call(document.querySelectorAll("[data-nav]"), function (b) {
+      b.addEventListener("click", function () { navTo(b.getAttribute("data-nav")); });
+    });
+    [].forEach.call(document.querySelectorAll(".theme-toggle"), function (b) {
+      b.addEventListener("click", toggleTheme);
+    });
+    if ($("searchAgain")) $("searchAgain").addEventListener("click", startSearchFromCta);
+    if ($("homeSearchBtn")) $("homeSearchBtn").addEventListener("click", startSearchFromCta);
+    if ($("starterSearch")) $("starterSearch").addEventListener("click", startSearchFromCta);
+    if ($("jobsEditBtn")) $("jobsEditBtn").addEventListener("click", function () { showScreen("profile"); });
+    if ($("starterProfile")) $("starterProfile").addEventListener("click", function () { showScreen("profile"); });
+    initTheme();
+
+    // ----- boot: strip any stray ?session= (never stored), then verify -----
     consumeSessionFromUrl();
     showBootLoading();
     checkAuth();
